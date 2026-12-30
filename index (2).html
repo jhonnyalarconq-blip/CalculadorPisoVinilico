@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculador de Pisos Vinílicos</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23005a80%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230092c6%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2747%27%20text-anchor%3D%27middle%27%20font-family%3D%27Arial%2CHelvetica%2Csans-serif%27%20font-weight%3D%27900%27%20font-size%3D%2742%27%20fill%3D%27%23ffffff%27%3EV%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Roboto',Arial,sans-serif}
+html{scroll-behavior:smooth}
+body{background:#e8eff4;min-height:100vh;padding:max(12px,env(safe-area-inset-top)) 12px max(30px,env(safe-area-inset-bottom))}
+.hidden{display:none!important}
+
+/* ===== Estructura ===== */
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.hero{background:linear-gradient(135deg,#005a80,#0092c6);color:#fff;border-radius:16px;padding:18px 16px;text-align:center;box-shadow:0 6px 18px rgba(0,90,128,.28)}
+.hero h1{font-size:clamp(20px,5.2vw,30px);font-weight:900;letter-spacing:-.3px;line-height:1.1;text-transform:uppercase}
+.hero .subtitle{font-size:12px;font-style:italic;opacity:.85;margin-top:6px}
+.card{background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(0,40,70,.1);padding:16px;display:flex;flex-direction:column;gap:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;width:100%;max-width:560px;margin:0 auto}
+@media(min-width:900px){
+  .grid.with-prev{max-width:1180px;grid-template-columns:minmax(380px,480px) minmax(0,1fr);align-items:start}
+  .grid.with-prev .prev{position:sticky;top:14px}
+}
+
+/* ===== Calculadora ===== */
+.section-title{font-weight:900;font-size:18px;color:#0b2e40;text-transform:uppercase;letter-spacing:.4px}
+.field-group{display:flex;flex-direction:column;gap:7px}
+.field-label{font-size:14px;color:#222;font-weight:700}
+.input-number-wrapper{display:flex;align-items:center;border:2px solid #0076a3;border-radius:10px;overflow:hidden;background:#fff}
+.input-number-wrapper input{width:100%;min-width:0;border:none;padding:12px 14px;font-size:22px;font-weight:700;outline:none;color:#0b2e40;background:transparent}
+.btn-step{background:#eaf6fb;border:none;border-left:1px solid #cfe6f0;padding:0 18px;font-size:24px;font-weight:900;color:#0076a3;cursor:pointer;user-select:none;height:52px}
+.btn-step:active{background:#cde9f4}
+.input-number-wrapper.err{border-color:#b00020;background:#fdeaea}
+.input-number-wrapper.err input{background:#fdeaea}
+.toggle-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-toggle{padding:12px 8px;border:2px solid #cfd8dc;background:#f6f8f9;color:#4a5560;font-weight:700;font-size:14px;border-radius:10px;cursor:pointer;text-align:center;transition:all .15s}
+.btn-toggle.active{background:#006600;color:#fff;border-color:#006600;box-shadow:0 3px 8px rgba(0,102,0,.3)}
+.btn-toggle.blue.active{background:#0076a3;border-color:#0076a3;box-shadow:0 3px 8px rgba(0,118,163,.3)}
+.btn-toggle:disabled{opacity:.4;cursor:default}
+.choose .btn-toggle{padding:15px 8px;font-size:15px}
+.jump{display:none;text-align:center;text-decoration:none;background:#fff4e5;color:#a05a00;border:2px solid #f07f0a;border-radius:10px;padding:11px;font-weight:800;font-size:14px}
+@media(max-width:899px){.with-prev .jump{display:block}}
+
+.results{display:flex;flex-direction:column;gap:8px}
+.res-main{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#006b09,#0aa33f);color:#fff;border-radius:14px;padding:9px 16px;box-shadow:0 6px 16px rgba(0,110,20,.32)}
+.res-main::after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-130%) skewX(-20deg);animation:shine 3.4s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%{transform:translateX(-130%) skewX(-20deg)}55%,100%{transform:translateX(380%) skewX(-20deg)}}
+@media(prefers-reduced-motion:reduce){.res-main::after{animation:none;display:none}}
+.res-main .rv{margin-top:0}
+.res-main .rl{font-size:16px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.rv{display:flex;align-items:baseline;gap:8px;line-height:1;margin-top:6px;flex-wrap:wrap}
+.rv span{font-weight:900}
+.res-main .rv span{font-size:clamp(36px,9vw,48px)}
+.res-main .rv small{font-size:20px;font-weight:700}
+.rnd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rnd .btn-toggle{padding:7px 4px;font-size:12px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:330px){.res-grid{grid-template-columns:1fr}}
+.res-box{border:2.5px solid #0076a3;background:#eef8fc;border-radius:14px;padding:8px 10px}
+.res-box .rl{font-size:11px;line-height:1.15;font-weight:800;color:#00506e;text-transform:uppercase;letter-spacing:.3px}
+.res-box .rv span{font-size:30px;color:#0076a3}
+.res-box .rv small{font-size:14px;font-weight:800;color:#00506e}
+.res-box .rv{margin-top:3px;gap:6px}
+.res-box .rs{font-size:11px;font-weight:700;color:#3d4a52;margin-top:2px}
+.notice{display:flex;align-items:stretch;border-radius:10px;overflow:hidden;background:#fff6d1;border:1.5px solid #e0b400}
+.notice .stripe{flex:none;width:16px;background:repeating-linear-gradient(-45deg,#1f1f1f 0 8px,#ffd400 8px 16px)}
+.notice .nic{flex:none;display:flex;align-items:center;padding:0 4px 0 10px}
+.notice .nic svg{width:30px;height:30px;display:block}
+.notice .ntx{flex:1;padding:7px 10px 7px 6px;font-size:12px;font-weight:700;color:#4a3b00;line-height:1.35}
+.notice .ntx b{display:block;font-size:13px;font-weight:900;letter-spacing:.8px;color:#7a1f00;margin-bottom:2px}
+
+/* ===== Vista previa en vivo ===== */
+.prev{display:none}
+.with-prev .prev{display:flex}
+.prev-title{font-size:20px;font-weight:900;color:#0b2e40;text-transform:uppercase}
+.prev-sub{font-size:14px;font-weight:700;margin-top:3px}
+.prev-sub.largo{color:#d35400}.prev-sub.ancho{color:#0076a3}.prev-sub.area{color:#5d6b73}
+.prev{gap:10px}
+.prev-vis{background:#f4f6f8;border-radius:12px;padding:6px;min-height:120px;display:flex;align-items:center;justify-content:center}
+.prev-vis svg{width:100%;height:auto;max-height:60vh;display:block}
+.vista-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.vista-tabs .btn-toggle{padding:8px 4px;font-size:12px}
+.prev-empty{font-size:15px;font-weight:700;color:#6b7780;text-align:center;padding:30px 14px;line-height:1.4}
+.prev-info{display:flex;flex-wrap:wrap;gap:8px}
+.chipx{background:#eef8fc;border:2px solid #0076a3;color:#00506e;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:800}
+.chipx.warn{background:#fdeaea;border-color:#d11;color:#a00}
+.prev-note{font-size:12px;color:#5d6b73;line-height:1.4}
+
+/* ===== Desplegable de aprendizaje ===== */
+.learn{width:100%;max-width:780px;margin:0 auto;padding:10px}
+.learn-btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;background:#fff8ec;border:2px solid #f07f0a;border-radius:12px;padding:15px 16px;font-size:17px;font-weight:900;color:#8a4a00;cursor:pointer;text-align:left}
+.learn-btn:active{background:#ffefd2}
+.learn-btn .chev{flex:none;width:11px;height:11px;border-right:3px solid #c25a00;border-bottom:3px solid #c25a00;transform:rotate(45deg);transition:transform .2s;margin:0 6px 4px}
+.learn-btn.open .chev{transform:rotate(-135deg);margin:4px 6px 0}
+.learn-body{padding:6px 6px 10px}
+.banner-img{width:100%;max-width:560px;margin:0 auto;border-radius:10px;display:block}
+
+/* ===== Simulador ===== */
+.hint{font-size:12px;color:#666;text-align:center}
+.dims{display:flex;gap:8px}
+.dims .field-group{flex:1}
+.dims input{width:100%;border:1px solid #0076a3;border-radius:6px;padding:9px;font-size:15px}
+.formula{background:#eef7fb;border-left:4px solid #0076a3;border-radius:6px;padding:10px 12px;font-size:13px;color:#222;line-height:1.5}
+.formula b{color:#0076a3}
+.formula .fx{font-size:16px;font-weight:900;color:#0076a3}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools .btn-toggle{flex:1 1 30%;font-size:12px}
+.stage{border:1px solid #e0e0e0;border-radius:8px;background:#fafafa;overflow:hidden}
+.stage svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.status{padding:10px 12px;border-radius:6px;font-size:14px;font-weight:700;background:#fff4e5;color:#a05a00}
+.status.ok{background:#e6f4e6;color:#006600}
+.status.bad{background:#fdeaea;color:#b00020}
+.stp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.stp button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border:2px solid #dce5de;background:#fff;border-radius:12px;cursor:pointer;font-size:13px;position:relative}
+.stp i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#dce5de;display:grid;place-items:center;font-weight:800;font-size:12px}
+.stp b{font-size:10px;color:#5d6b63}.stp span{font-weight:800}
+.stp button:first-child:after,.stp button:nth-child(2):after{content:"›";position:absolute;right:-13px;top:50%;transform:translateY(-50%);font-size:20px;font-weight:800;color:#5d6b63}
+.stp .on{border-color:#f07f0a}.stp .on i{background:#f07f0a;color:#fff}.stp .on b{color:#f07f0a}
+.stp .ok i{background:#0a8f3f;color:#fff}
+.say{background:linear-gradient(135deg,#fff3d6,#ffe2a8);border:2px solid #f07f0a;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;color:#4a2c00;line-height:1.4}
+.say b{color:#c25a00}
+.col{display:flex;flex-direction:column;gap:12px}
+.chip{font-size:12px;color:#555;text-align:center}
+.sis{overflow-x:auto;border:1px solid #888;border-radius:4px}
+.sis table{border-collapse:collapse;width:100%;min-width:480px;font-size:12px}
+.sis th{background:linear-gradient(#2d4d6e,#1c3550);color:#fff;padding:8px 6px;font-weight:500}
+.sis td{background:#d4d0c8;border:1px solid #fff;padding:6px;text-align:center;color:#222}
+.sis input{width:80px;padding:6px;font-size:15px;font-weight:700;text-align:right;border:2px solid #f07f0a;background:#fff;border-radius:3px;box-shadow:0 0 0 3px rgba(240,127,10,.3)}
+.fact{background:#006600;color:#fff;border:none;border-radius:8px;padding:14px;font-size:16px;font-weight:900;cursor:pointer}
+.role{text-align:center;font-weight:800;font-size:13px;padding:7px;border-radius:999px;color:#1e2a24}
+#s-formula{background:linear-gradient(135deg,#fff3d6,#ffe2a8);border:2.5px solid #f07f0a;border-radius:12px;padding:12px 14px;box-shadow:0 0 0 4px rgba(240,127,10,.15)}
+#s-formula .fx{font-size:20px;color:#c25a00}
+#s-formula .lbl{font-size:11px;font-weight:800;color:#8a5a00;text-transform:uppercase;letter-spacing:.5px}
+.arr{font-weight:800;color:#006600;text-align:center;margin-top:8px;font-size:14px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(5px)}}
+.say.okk{background:#e6f4e6;border-color:#0a8f3f;color:#064b24}
+.vinfo{font-size:12px;color:#444}
+.vinfo a{color:#0076a3;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(10,20,30,.58);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal-box{background:#fff;border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.mtitle{font-size:18px;font-weight:900;color:#0076a3;text-align:center}
+.msub{font-size:13px;color:#444;text-align:center}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.opt-grid{grid-template-columns:1fr}}
+.opt-card{display:flex;flex-direction:column;gap:6px;border:2px solid #cfd8dc;border-radius:12px;padding:10px;background:#fff;cursor:pointer;text-align:center}
+.opt-card:hover,.opt-card.sel{border-color:#f07f0a;box-shadow:0 0 0 3px rgba(240,127,10,.2)}
+.opt-t{font-size:15px;font-weight:900}
+.opt-t.largo{color:#d35400}.opt-t.ancho{color:#0076a3}
+.opt-d{font-size:12px;color:#555;line-height:1.3}
+.opt-go{background:#006600;color:#fff;border-radius:8px;padding:9px;font-weight:900;font-size:13px}
+.explain{background:#fffaf0;border-left:4px solid #f07f0a;border-radius:8px;padding:12px 14px;font-size:13px;color:#222;line-height:1.5}
+.ex-title{font-size:15px;font-weight:700}
+.ex-big{font-size:22px;font-weight:900;color:#006600}
+.ex-steps{padding-left:20px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.ex-note{background:#fff;border:1px dashed #f07f0a;border-radius:8px;padding:8px 10px;margin-top:6px}
+.ex-cap{font-size:11px;color:#666;text-align:center;margin-top:2px}
+.pulse{animation:pl 1s ease-in-out infinite}@keyframes pl{50%{opacity:.65}}
+.fx-head{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:none;border:none;cursor:pointer;text-align:left;padding:0}
+.chev{flex:none;width:9px;height:9px;border-right:3px solid #8a5a00;border-bottom:3px solid #8a5a00;transform:rotate(45deg);transition:transform .2s;margin:0 4px 3px}
+.chev.open{transform:rotate(-135deg);margin:3px 4px 0}
+.fx-body{margin-top:6px}
+.ex-li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.ex-btn{flex:none;background:#0076a3;color:#fff;border:none;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.ex-btn:active{background:#005a7d}
+mark.hl{background:#ffd54f;color:#6b2d00;font-weight:900;padding:1px 6px;border-radius:5px;font-size:1.06em}
+.sm-dots{display:flex;gap:6px;justify-content:center}
+.sm-dots i{width:9px;height:9px;border-radius:50%;background:#cfd8dc}
+.sm-dots i.on{background:#f07f0a}.sm-dots i.past{background:#0a8f3f}
+.sm-vis{background:#f4f6f8;border-radius:10px;padding:8px}
+.sm-text{font-size:15px;line-height:1.55;color:#222}
+.sm-text p+p{margin-top:8px}
+.sm-res{background:#e6f4e6;border:2px solid #0a8f3f;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:700;color:#064b24;text-align:center}
+.sm-nav{display:flex;gap:8px}
+.sm-nav .btn-toggle{flex:1}
+.bigflow{display:flex;align-items:center;justify-content:center;gap:14px;padding:18px 6px;font-size:34px;font-weight:900;color:#555}
+.bigflow .ok{color:#006600}.bigflow .ar{color:#f07f0a}
+.rm-box{max-width:420px;align-items:stretch}
+.modal-box.dm{padding-bottom:0}
+.dm-foot{position:sticky;bottom:0;margin-top:auto;background:#fff;display:flex;flex-direction:column;gap:8px;padding:8px 0 16px;box-shadow:0 -10px 10px -8px rgba(0,0,0,.2);z-index:2}
+.rm-icon{font-size:42px;text-align:center;line-height:1}
+.rm-msg{font-size:15px;color:#222;text-align:center;line-height:1.45}
+.res-btn{text-align:left;cursor:pointer;font-family:inherit;display:block;width:100%;transition:transform .12s,box-shadow .12s}
+.res-btn:hover{box-shadow:0 4px 12px rgba(0,118,163,.3)}
+.res-btn:active{transform:scale(.98)}
+.res-box .tap{margin-top:6px;display:inline-block;background:#0076a3;color:#fff;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.sobbox{border:2px solid #e8a3a3;background:#fff5f5;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;width:100%}
+.sobbox.ok{border-color:#9bd3a8;background:#f1faf3}
+.sobt{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:#a00}
+.sobbox.ok .sobt{color:#0a6b30}
+.sobi{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:15px;color:#333}
+.sobi b{font-size:21px;font-weight:900;color:#a00}
+.sobi span{font-size:13px;font-weight:700;color:#555;text-align:right}
+.sobtot{font-size:13px;font-weight:700;color:#555;border-top:1px dashed #e0b0b0;padding-top:6px}
+.sobn{font-size:16px;font-weight:800;color:#0a6b30}
+.dm-big{background:#e6f4e6;border:2px solid #0a8f3f;border-radius:10px;padding:10px 12px;text-align:center;color:#064b24;font-size:22px;font-weight:900}
+.dm-big small{display:block;font-size:13px;font-weight:700;margin-top:3px}
+.sm-text ol{padding-left:20px;display:flex;flex-direction:column;gap:7px}
+.dims-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.input-number-wrapper .unit{padding:0 14px 0 0;font-weight:800;color:#0076a3;font-size:16px}
+.input-number-wrapper input{padding-right:4px}
+/* ===== Barra superior: volver / título / nuevo cálculo ===== */
+.hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.hero .htt{grid-column:2;grid-row:1;min-width:0}
+.hb{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;line-height:1;color:#fff;text-decoration:none;white-space:nowrap;border-radius:999px;padding:8px 13px;cursor:pointer}
+.hb.back{grid-column:1;grid-row:1;justify-self:start;background:rgba(255,255,255,.18);border:1.5px solid #fff}
+.hb.back:hover{background:rgba(255,255,255,.3)}
+.hb.nuevo{grid-column:3;grid-row:1;justify-self:end;background:#f07f0a;border:1.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.hb.nuevo:hover{background:#ff8f1f}
+.hb svg{width:17px;height:17px;flex:none}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hero .htt{grid-column:1/-1;grid-row:2;width:100%}.hb.nuevo{grid-column:2}}
+/* destello en lo que se factura */
+.fact{position:relative;overflow:hidden}
+.fact::after,.dm-big::after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-130%) skewX(-20deg);animation:shine 3.4s ease-in-out infinite;pointer-events:none}
+.dm-big{position:relative;overflow:hidden}
+.dm-big::after{background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent)}
+@media(prefers-reduced-motion:reduce){.fact::after,.dm-big::after{animation:none;display:none}}
+/* ===== Otro ancho de rollo ===== */
+.rw-wrap{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:-4px}
+.rw-btn{background:#fff;border:1.5px dashed #0076a3;color:#0076a3;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;cursor:pointer;line-height:1.2}
+.rw-btn:active{background:#eaf6fb}
+.rw-btn.on{background:#fff4e5;border:1.5px solid #f07f0a;color:#a05a00}
+.rw-panel{width:100%;border:2px solid #f07f0a;background:#fff8ec;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.rw-panel .input-number-wrapper input{font-size:20px;padding:9px 12px}
+.rw-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rw-chip{border:2px solid #cfd8dc;background:#fff;color:#4a5560;font-weight:800;font-size:13px;border-radius:999px;padding:6px 12px;cursor:pointer}
+.rw-chip.active{background:#f07f0a;border-color:#f07f0a;color:#fff}
+.rw-hint{font-size:12px;color:#6b4a00;line-height:1.35}
+.rw-eq{font-size:12.5px;font-weight:800;color:#006600;text-align:center}
+.rw-note{font-size:12px;font-weight:700;color:#8a5a00;background:#fff4e5;border:1.5px solid #f07f0a;border-radius:10px;padding:8px 10px;text-align:center}
+/* ===== Despacho con rollo de otro ancho ===== */
+.dm-top{display:flex;flex-wrap:wrap;gap:8px}
+.dm-top .dm-big{flex:2 1 230px}
+.dm-cov{flex:1 1 130px;background:#eef8fc;border:2px solid #0076a3;border-radius:10px;padding:10px 12px;text-align:center;color:#00506e;display:flex;flex-direction:column;justify-content:center}
+.dm-cov .cvl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.3px}
+.dm-cov .cvv{font-size:26px;font-weight:900;color:#0076a3;line-height:1.1}
+.dm-cov .cvv small{font-size:13px;font-weight:800;margin-left:4px}
+.dm-cov .cvs{font-size:11px;font-weight:700;margin-top:2px}
+#dm-cpick{display:flex;flex-direction:column;gap:8px;border:2px solid #f07f0a;background:#fff8ec;border-radius:12px;padding:10px}
+#dm-cpick .cp-row{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;align-items:stretch}
+#dm-cpick .btn-toggle{padding:8px 6px;font-size:13px}
+#dm-cpick .input-number-wrapper input{font-size:20px;padding:9px 12px}
+#dm-cpick .rl-res{display:flex;flex-wrap:wrap;gap:6px}
+#dm-cpick .chipx{font-size:13px;padding:6px 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <a class="hb back" href="https://capacitacion3vesmartin-ves.github.io/campuscapacitacion/" target="_top">‹ Volver al Campus</a>
+    <div class="htt"><h1>Calculador de pisos vinílicos</h1><div class="subtitle">By: Capacitación V.E.S.</div></div>
+    <button type="button" class="hb nuevo" id="b-new" onclick="nuevoCalculo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.5 3.5v4.2h-4.2"/><path d="M12 9v6M9 12h6"/></svg>Nuevo cálculo</button>
+  </div>
+
+  <div class="grid with-prev" id="grid">
+    <!-- ===== CALCULADORA ===== -->
+    <section class="card calc">
+      <div class="dims-row"><div class="field-group">
+        <label class="field-label" for="ancho">Ancho del área *</label>
+        <div class="input-number-wrapper" id="w-ancho">
+          <input type="number" id="ancho" step="0.01" min="0" placeholder="0.00" inputmode="decimal" onfocus="this.select()" oninput="calcular()" onchange="validarRegla()"><span class="unit">m</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="largo">Largo del área *</label>
+        <div class="input-number-wrapper" id="w-largo">
+          <input type="number" id="largo" step="0.01" min="0" placeholder="0.00" inputmode="decimal" onfocus="this.select()" oninput="calcular()" onchange="validarRegla()"><span class="unit">m</span>
+        </div>
+      </div></div>
+
+      <div class="rw-wrap">
+        <button type="button" class="rw-btn" id="rw-btn" onclick="toggleRW()">⚙ Otro ancho de rollo</button>
+        <div class="rw-panel hidden" id="rw-panel">
+          <label class="field-label" for="rw-in">Ancho del rollo</label>
+          <div class="input-number-wrapper" id="w-rw">
+            <input type="number" id="rw-in" step="0.01" min="0.5" max="5" placeholder="2.00" inputmode="decimal" onfocus="this.select()" oninput="setRW(this.value)"><span class="unit">m</span>
+          </div>
+          <div class="rw-chips">
+            <button type="button" class="rw-chip" data-w="1.3" onclick="rwChip(1.3)">1.30</button>
+            <button type="button" class="rw-chip" data-w="1.4" onclick="rwChip(1.4)">1.40</button>
+            <button type="button" class="rw-chip" data-w="1.5" onclick="rwChip(1.5)">1.50</button>
+            <button type="button" class="rw-chip" data-w="2" onclick="rwChip(2)">2.00 (normal)</button>
+          </div>
+          <div class="rw-hint">Todos los resultados se calculan con este ancho de rollo y se facturan por <b>metro lineal</b>.</div>
+        </div>
+      </div>
+
+      <div class="field-group choose">
+        <label class="field-label">Elige:</label>
+        <div class="toggle-group">
+          <button type="button" id="btn-estetica-yes" class="btn-toggle" onclick="setPriorizarEstetica('Yes')">Respetar veta</button>
+          <button type="button" id="btn-estetica-no" class="btn-toggle" onclick="setPriorizarEstetica('No')">No respetar veta</button>
+        </div>
+      </div>
+
+      <div id="veta-section" class="field-group hidden">
+        <label class="field-label">Dirección de veta</label>
+        <div class="toggle-group">
+          <button type="button" id="btn-veta-largo" class="btn-toggle active" onclick="setDireccionVeta('En dirección al largo')">En dirección al largo</button>
+          <button type="button" id="btn-veta-ancho" class="btn-toggle" onclick="setDireccionVeta('En dirección al ancho')">En dirección al ancho</button>
+        </div>
+      </div>
+
+      <a class="jump" href="#prev">Ver cómo queda instalado ↓</a>
+      <div class="results">
+        <div class="section-title">Resultado</div>
+        <div class="res-main">
+          <div class="rl">Facturas:</div>
+          <div class="rv"><span id="res-vendes">0</span><small id="res-unit">m²</small></div>
+        </div>
+        <div class="rw-eq hidden" id="res-eq"></div>
+        <div class="rnd">
+          <button type="button" class="btn-toggle blue active" id="rnd-up" onclick="setRedondeo('up')">Redondear ↑ arriba</button>
+          <button type="button" class="btn-toggle blue" id="rnd-down" onclick="setRedondeo('down')">Redondear ↓ abajo</button>
+          <button type="button" class="btn-toggle blue" id="rnd-real" onclick="setRedondeo('real')">Ver real</button>
+        </div>
+        <div class="res-grid">
+          <button type="button" class="res-box res-btn" onclick="abrirDespacho()">
+            <div class="rl">Le despachan al cliente</div>
+            <div class="rv"><span id="res-despachan">0</span><small>M lineales</small></div>
+            <div class="rs" id="res-rs">x 2 M de ancho de rollo</div>
+            <div class="rs hidden" id="res-rollos" style="color:#a05a00"></div>
+            <div class="tap">Ver cómo se despacha ›</div>
+          </button>
+          <div class="res-box">
+            <div class="rl">Pegamento o cola vinílica</div>
+            <div class="rv"><span id="res-pegamento">0</span><small id="res-pegunit">galones</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="notice" role="note"><div class="stripe"></div><div class="nic"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5 30 28H2z" fill="#ffd400" stroke="#1f1f1f" stroke-width="2.4" stroke-linejoin="round"/><rect x="14.6" y="11.5" width="2.8" height="9" rx="1.2" fill="#1f1f1f"/><circle cx="16" cy="24" r="1.7" fill="#1f1f1f"/></svg></div><div class="ntx"><b>IMPORTANTE</b>El cálculo de materiales es aproximado. Siempre hay posibilidad que pueda sobrar o faltar material.</div><div class="stripe"></div></div>
+    </section>
+
+    <!-- ===== VISTA PREVIA EN VIVO ===== -->
+    <aside class="card prev" id="prev">
+      <div>
+        <div class="prev-title">Así quedaría instalado</div>
+        <div class="prev-sub largo" id="prev-sub"></div>
+      </div>
+      <div class="vista-tabs hidden" id="vista-tabs">
+        <button type="button" class="btn-toggle blue" id="vt-ancho" onclick="setVistaNV('ancho')">Veta al ancho</button>
+        <button type="button" class="btn-toggle blue" id="vt-largo" onclick="setVistaNV('largo')">Veta al largo</button>
+      </div>
+      <div class="prev-vis" id="prev-vis"></div>
+      <div class="prev-info" id="prev-info"></div>
+      <div class="prev-note" id="prev-note"></div>
+    </aside>
+  </div>
+
+  <!-- ===== APRENDER CÓMO SE CALCULA ===== -->
+  <section class="card learn">
+    <button type="button" class="learn-btn" id="learn-btn" aria-expanded="false" onclick="toggleLearn()"><span>📘 Aprender cómo se calcula</span><i class="chev"></i></button>
+    <div id="learn-body" class="learn-body hidden">
+      <div id="tab-sim" style="display:flex;flex-direction:column;gap:12px">
+        <div class="rw-note hidden" id="rw-simnote">Este simulador siempre practica con rollo de 2 M de ancho. El cálculo de arriba sí usa el ancho de rollo que elegiste.</div>
+        <nav class="stp">
+          <button id="st1" onclick="goStep(1)"><i>1</i><b>PASO 1</b><span>Cálculo</span></button>
+          <button id="st2" onclick="goStep(2)"><i>2</i><b>PASO 2</b><span>Despacho</span></button>
+          <button id="st3"><i>3</i><b>PASO 3</b><span>Instalación</span></button>
+        </nav>
+        <div class="role" id="s-role"></div>
+        <div id="s1" class="col">
+          <div class="field-group">
+            <label class="field-label">Elige:</label>
+            <div class="toggle-group">
+              <button type="button" id="e-yes" class="btn-toggle" onclick="simEstetica(true)">Respetar veta</button>
+              <button type="button" id="e-no" class="btn-toggle active" onclick="simEstetica(false)">No respetar veta</button>
+            </div>
+            <div class="vinfo" id="e-info" style="display:none"></div>
+          </div>
+          <div class="dims">
+            <div class="field-group"><label class="field-label">Ancho (m)</label><input type="number" id="s-a" value="3" min="1" max="20" step="any" oninput="simReset()" onchange="fixDims()"></div>
+            <div class="field-group"><label class="field-label">Largo (m)</label><input type="number" id="s-l" value="7" min="1" max="20" step="any" oninput="simReset()" onchange="fixDims()"></div>
+          </div>
+          <div class="hint">Puedes usar decimales (ej. 3.25 m) · máximo 20 m</div>
+          <div class="formula" id="s-formula"></div>
+          <button type="button" class="btn-toggle blue" id="s-expbtn" onclick="toggleExp()">Ver resultado y cómo se calcula</button>
+          <div class="explain hidden" id="s-explain"></div>
+          <div class="sis"><table>
+            <tr><th>Artículo Pedido</th><th>UDM</th><th>Cantidad</th><th>Peso</th><th>Descripción Artículo</th></tr>
+            <tr><td>SNT.PY.000043</td><td>M2</td><td><input id="s-q" type="number" min="0" step="0.5" oninput="peso()"></td><td id="s-peso">0</td><td>PISO VINILICO LAMIFORT CEREZO X 2.00</td></tr>
+          </table></div>
+          <button class="fact" onclick="facturar()">Facturar</button>
+        </div>
+        <div class="chip" id="s-chip"></div>
+        <div class="say" id="s-say"></div>
+        <div class="tools" id="s-tools"></div>
+        <div class="stage" id="s-stage"><svg id="svg2" xmlns="http://www.w3.org/2000/svg" style="touch-action:none;user-select:none"></svg></div>
+        <div class="status" id="s-status"></div>
+      </div>
+    </div>
+  </section>
+
+  <img src="https://image2url.com/r2/default/images/1774306178454-b0969afe-ce2f-4f2e-9e3f-aacfb880f5a9.jpg" alt="Capacitación VES" class="banner-img">
+</div>
+
+<div class="modal hidden" id="dm" onclick="if(event.target===this)cerrarDespacho()">
+  <div class="modal-box dm">
+    <div class="mtitle">Así se despacha al cliente</div>
+    <div class="hidden" id="dm-pick" style="display:flex;flex-direction:column;gap:8px">
+      <div class="msub"><b>Por la medida, puede pasar de 1 rollo.</b> ¿Cuántos m² trae el rollo?</div>
+      <div class="toggle-group">
+        <button type="button" class="btn-toggle blue" id="rp-40" onclick="setRollo(40)">Rollo de 40 m²<br><small>20 M × 2 M</small></button>
+        <button type="button" class="btn-toggle blue" id="rp-50" onclick="setRollo(50)">Rollo de 50 m²<br><small>25 M × 2 M</small></button>
+      </div>
+    </div>
+    <div class="hidden" id="dm-cpick">
+      <div class="msub"><b>¿Cuánto trae cada rollo?</b> Escríbelo para saber cuántos rollos se despachan y si hay retazo.</div>
+      <div class="cp-row">
+        <div class="input-number-wrapper" id="w-rl">
+          <input type="number" id="rl-in" step="0.01" min="0" placeholder="Ej. 30" inputmode="decimal" onfocus="this.select()" oninput="setRolloC(this.value)"><span class="unit" id="rl-unit">M</span>
+        </div>
+        <div class="toggle-group">
+          <button type="button" class="btn-toggle blue active" id="ru-lin" onclick="setRolloU('lin')">M lineales</button>
+          <button type="button" class="btn-toggle blue" id="ru-m2" onclick="setRolloU('m2')">m²</button>
+        </div>
+      </div>
+      <div class="rw-eq" id="rl-eq"></div>
+      <div class="rl-res" id="rl-res"></div>
+    </div>
+    <div class="dm-top" id="dm-top">
+      <div class="dm-big" id="dm-big"></div>
+      <div class="dm-cov hidden" id="dm-cov"></div>
+    </div>
+    <div class="sm-vis" id="dm-vis"></div>
+    <div class="sm-text" id="dm-text"></div>
+    <div class="dm-foot">
+      <div class="notice hidden" id="dm-warn" role="note"><div class="stripe"></div><div class="ntx"><b>IMPORTANTE</b><span id="dm-warn-tx"></span></div><div class="stripe"></div></div>
+      <button type="button" class="btn-toggle active" onclick="cerrarDespacho()">Entendido</button>
+    </div>
+  </div>
+</div>
+<div class="modal hidden" id="rm" onclick="if(event.target===this)cerrarRegla()">
+  <div class="modal-box rm-box">
+    <div class="rm-icon">⚠️</div>
+    <div class="mtitle">Revisa las medidas</div>
+    <div class="rm-msg">Recuerda que el <b>ancho</b> siempre debe ser la medida más corta. Intercambia los valores: el largo debe ser mayor o igual al ancho.</div>
+    <button type="button" class="btn-toggle active" onclick="cerrarRegla()">Entendido</button>
+  </div>
+</div>
+<div class="modal hidden" id="vm" onclick="if(event.target===this)vetaCancel()">
+  <div class="modal-box">
+    <div class="mtitle">¿Cómo quiere el cliente las vetas?</div>
+    <div class="msub">Así quedaría el piso en el espacio del cliente: <b id="vm-dims"></b></div>
+    <div class="opt-grid">
+      <button type="button" class="opt-card" id="vm-c-largo" onclick="vetaPick('largo')">
+        <div class="opt-t largo">VETAS AL LARGO</div>
+        <div id="vm-p-largo"></div>
+        <div class="opt-d">Las tiras corren en el sentido del largo del cuarto.</div>
+        <div class="opt-go">Elegir al largo</div>
+      </button>
+      <button type="button" class="opt-card" id="vm-c-ancho" onclick="vetaPick('ancho')">
+        <div class="opt-t ancho">VETAS AL ANCHO</div>
+        <div id="vm-p-ancho"></div>
+        <div class="opt-d">Las tiras corren en el sentido del ancho del cuarto.</div>
+        <div class="opt-go">Elegir al ancho</div>
+      </button>
+    </div>
+    <button type="button" class="btn-toggle" onclick="vetaCancel()">Cancelar</button>
+  </div>
+</div>
+<div class="modal hidden" id="sm" onclick="if(event.target===this)stepClose()">
+  <div class="modal-box">
+    <div class="mtitle" id="sm-title"></div>
+    <div class="sm-dots" id="sm-dots"></div>
+    <div class="sm-vis" id="sm-vis"></div>
+    <div class="sm-text" id="sm-text"></div>
+    <div class="sm-res" id="sm-res"></div>
+    <div class="sm-nav">
+      <button type="button" class="btn-toggle" id="sm-prev" onclick="stepNav(-1)">‹ Anterior</button>
+      <button type="button" class="btn-toggle active" id="sm-next" onclick="stepNav(1)">Siguiente ›</button>
+    </div>
+    <button type="button" class="btn-toggle" onclick="stepClose()">Cerrar</button>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+/* ---------- Calculadora ---------- */
+let priorizarEstetica=null,direccionVeta="En dirección al largo";
+const r6=x=>Math.round(x*1e6)/1e6,cl=x=>Math.ceil(r6(x)),fl=x=>Math.floor(r6(x));
+let redondeo="up";
+/* Ancho de rollo (por defecto 2 m). Si se cambia, el cálculo, la vista previa y el despacho usan ese ancho y se factura por metro lineal */
+let RW=2;
+const isCust=()=>Math.abs(RW-2)>1e-9;
+function toggleRW(){const p=$('rw-panel'),open=p.classList.toggle('hidden')===false;if(open)setTimeout(()=>$('rw-in').focus({preventScroll:true}),30)}
+function setRW(v){
+  const raw=String(v).trim(),x=Math.round((parseFloat(raw)||0)*100)/100,ok=x>=.5&&x<=5;
+  $('w-rw').classList.toggle('err',raw!==''&&!ok);
+  RW=ok?x:2;rolloM2=null;rlVal=null;$('rl-in').value='';calcular();
+  if(!$('dm').classList.contains('hidden'))abrirDespacho()}
+function rwChip(x){$('rw-in').value=x===2?'':String(x);setRW(x)}
+function rwUI(){
+  const c=isCust();
+  $('rw-btn').classList.toggle('on',c);
+  $('rw-btn').textContent=c?'⚙ Rollo de '+fmt(RW)+' m de ancho · cambiar':'⚙ Otro ancho de rollo';
+  $('res-rs').textContent='x '+fmt(RW)+' M de ancho de rollo';
+  $('res-unit').textContent=c?'M lineales':'m²';
+  $('rw-simnote').classList.toggle('hidden',!c);
+  document.querySelectorAll('.rw-chip').forEach(b=>b.classList.toggle('active',Math.abs(parseFloat(b.dataset.w)-RW)<1e-9))}
+/* Explicación del despacho cuando el rollo no es de 2 m */
+function stepsCust(c,L,rt,B,ri){
+  const w=fmt(c.rw),st=['El rollo mide '+B(w+' M de ancho')+', así que cada metro lineal que se estira cubre '+B(w+' m²')+'.'];
+  if(!c.est){const ar=r6(c.a*c.l);
+    st.push('Como no se respeta la veta, se calcula por área: '+fmt(c.a)+' × '+fmt(c.l)+' = '+B(fmt(ar)+' m²')+'. Se divide entre el ancho del rollo: '+fmt(ar)+' ÷ '+w+' = '+fmt(r6(ar/c.rw))+' M lineales ('+rt+').')}
+  else{const cross=c.lg?c.a:c.l,ln=c.lg?c.l:c.a,nn=cl(cross/c.rw);
+    st.push('Con vetas '+(c.lg?'al largo':'al ancho')+', el lado de '+fmt(cross)+' m se cubre con tiras de '+w+' m: '+fmt(cross)+' ÷ '+w+' = '+fmt(r6(cross/c.rw))+' → '+B(nn+(nn===1?' tira':' tiras'))+' (se redondea hacia arriba).');
+    st.push('Cada tira mide '+B(fmt(ln)+' m')+': '+nn+' × '+fmt(ln)+' = '+B(fmt(r6(nn*ln))+' M lineales')+' ('+rt+').')}
+  st.push('Se vende por metro lineal: '+B(fmt(L)+' M lineales')+' (cubren '+fmt(c.m2)+' m²).');
+  if(ri&&!ri.ask){const R=fmt(ri.RL);
+    st.push('Cada rollo trae '+B(R+' M lineales ('+fmt(r6(ri.RL*c.rw))+' m²)')+'.');
+    if(ri.ex){
+      st.push('Se necesitan '+B(fmt(L)+' M')+' y cada rollo trae '+R+' M, así que se despacha '+B(ri.txt)+'.');
+      if(ri.rem>0)st.push('El retazo de '+B(fmt(ri.rem)+' M × '+w+' M')+' se corta de otro rollo.');
+      else st.push('Los rollos salen justos: '+B('no hay retazo')+'.');
+    }else if(ri.full)st.push('El pedido coincide con un rollo: se despacha '+B('1 rollo completo')+', sin cortarlo.');
+    else st.push('Se despacha '+B('1 rollo')+': se cortan '+fmt(L)+' M y quedan '+B(fmt(r6(ri.RL-L))+' M')+' en el rollo.');
+  }
+  return st}
+function setRedondeo(v){redondeo=v;
+  $('rnd-up').classList.toggle('active',v==='up');
+  $('rnd-down').classList.toggle('active',v==='down');
+  $('rnd-real').classList.toggle('active',v==='real');calcular()}
+function reglaInvalida(){
+  const a=parseFloat($('ancho').value)||0,l=parseFloat($('largo').value)||0;
+  return a>0&&l>0&&a>l;
+}
+function marcarRegla(){const bad=reglaInvalida();
+  $('w-ancho').classList.toggle('err',bad);
+  $('w-largo').classList.toggle('err',bad);return bad}
+function validarRegla(){if(marcarRegla())$('rm').classList.remove('hidden');calcular()}
+function cerrarRegla(){$('rm').classList.add('hidden')}
+function adjustValue(id,a){const i=$(id);let v=parseFloat(i.value)||0;v=Math.max(0,v+a);i.value=v>0?v.toFixed(2):'';validarRegla()}
+function setPriorizarEstetica(v){priorizarEstetica=v;
+  const yes=v==='Yes';
+  $('btn-estetica-yes').classList.toggle('active',yes);
+  $('btn-estetica-no').classList.toggle('active',!yes);
+  $('veta-section').classList.toggle('hidden',!yes);
+  calcular()}
+function setDireccionVeta(v){direccionVeta=v;const l=v==='En dirección al largo';
+  $('btn-veta-largo').classList.toggle('active',l);
+  $('btn-veta-ancho').classList.toggle('active',!l);calcular()}
+function simInstall(l,a,L0){
+  const plan=buildPlan('area',l,a,L0,true);if(!plan||(buildPlan.bad&&!buildPlan.miss))return null;const miss=buildPlan.miss;
+  const P=[{id:0,x:0,y:0,w:L0,h:2,g:'h',locked:false}];let nid=1;
+  for(const op of plan){const p=P.find(q=>q.id===op.id);
+    if(op.t==='cut'){if(op.ax==='v'){P.push({...p,id:nid++,x:r2(p.x+op.at),w:r2(p.w-op.at)});p.w=op.at}else{P.push({...p,id:nid++,y:r2(p.y+op.at),h:r2(p.h-op.at)});p.h=op.at}}
+    else if(op.t==='rot'){const t=p.w;p.w=p.h;p.h=t;p.g=p.g==='h'?'v':'h'}
+    else if(op.t==='fill'){p.w=op.w;p.h=op.h}
+    else{p.x=op.x;p.y=op.y;p.locked=true}}
+  P.miss=miss;return P;
+}
+/* Cuarto ya instalado sin respetar veta: piezas colocadas (pueden ir giradas) */
+function installSVG(P,a,l,miss){
+  const M=Math.max(l,a)*.1+.35,vw=l+2*M,vh=a+2*M,B=Math.max(vw,vh),fs=B/24,lw=B/260;
+  let h='<svg viewBox="0 0 '+vw+' '+vh+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">';
+  h+='<rect x="'+(M-lw*2)+'" y="'+(M-lw*2)+'" width="'+(l+lw*4)+'" height="'+(a+lw*4)+'" fill="#4a545c"/>';
+  P.forEach((p,i)=>{const x=M+p.x,y=M+p.y;
+    h+='<rect x="'+x+'" y="'+y+'" width="'+p.w+'" height="'+p.h+'" fill="'+(i%2?'#c99560':'#d6a66f')+'"/>';
+    if(p.g==='h')for(let yy=y+.125;yy<y+p.h;yy+=.25)h+='<line x1="'+x+'" y1="'+yy+'" x2="'+(x+p.w)+'" y2="'+yy+'" stroke="#6b3f1c" stroke-opacity=".35" stroke-width="'+lw+'"/>';
+    else for(let xx=x+.125;xx<x+p.w;xx+=.25)h+='<line x1="'+xx+'" y1="'+y+'" x2="'+xx+'" y2="'+(y+p.h)+'" stroke="#6b3f1c" stroke-opacity=".35" stroke-width="'+lw+'"/>';
+    h+='<rect x="'+x+'" y="'+y+'" width="'+p.w+'" height="'+p.h+'" fill="none" stroke="#fff" stroke-width="'+(lw*1.6)+'"/>';
+    const lb=fmt(p.w)+' × '+fmt(p.h);
+    if(p.w>fs*(lb.length*.55+1)&&p.h>fs*1.5)h+='<text x="'+(x+p.w/2)+'" y="'+(y+p.h/2+fs*.3)+'" text-anchor="middle" font-size="'+(fs*.8)+'" font-weight="800" fill="#fff" stroke="#4a2c12" stroke-width="'+(lw*3)+'" paint-order="stroke">'+lb+'</text>';});
+  (Array.isArray(miss)?miss:miss?[miss]:[]).forEach(miss=>{if(!(miss.w>.004&&miss.h>.004))return;const hid='ht'+(++_uid),x=M+miss.x,y=M+miss.y;
+    h+='<defs><pattern id="'+hid+'" width="'+(B/55)+'" height="'+(B/55)+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="'+(B/55)+'" stroke="#d11" stroke-width="'+(B/260)+'"/></pattern></defs>';
+    h+='<rect x="'+x+'" y="'+y+'" width="'+miss.w+'" height="'+miss.h+'" fill="url(#'+hid+')" stroke="#d11" stroke-width="'+(lw*2)+'" stroke-dasharray="'+(lw*6)+' '+(lw*4)+'"/>';
+    if(miss.w>fs*2.6)h+='<text x="'+(x+miss.w/2)+'" y="'+(y+miss.h/2+fs*.3)+'" text-anchor="middle" font-size="'+(fs*.8)+'" font-weight="900" fill="#d11" stroke="#fff" stroke-width="'+(lw*3)+'" paint-order="stroke">falta</text>';});
+  h+='<text x="'+(M+l/2)+'" y="'+(M+a+M*.65)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#d11">'+fmt(l)+' m</text>';
+  h+='<text transform="translate('+(M*.45)+' '+(M+a/2)+') rotate(-90)" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#0a8f3f">'+fmt(a)+' m</text>';
+  return h+'</svg>';
+}
+let vistaNV='largo';
+function setVistaNV(v){vistaNV=v;calcular()}
+function cropSVG(svg,t,r,b,l){return svg.replace(/viewBox="([^"]+)"/,(m,v)=>{const q=v.split(' ').map(Number);return 'viewBox="'+(q[0]+l)+' '+(q[1]+t)+' '+(q[2]-l-r)+' '+(q[3]-t-b)+'"'})}
+/* Sin respetar veta: reparte el rollo (RW m de ancho) cubriendo todo el cuarto con cortes, uniones y piezas giradas */
+function layoutNV(a,l,dir,L0){
+  const tr=dir==='ancho',W=tr?a:l,H=tr?l:a,E=.004;
+  let pool=[{w:L0,h:RW,gr:'w'}];const P=[],miss=[],targets=[];
+  const nf=Math.floor(r6(H/RW)),r=r6(H-RW*nf);
+  for(let k=0;k<nf;k++)targets.push({x:0,y:r6(RW*k),w:W,h:RW});
+  if(r>E)targets.push({x:0,y:r6(RW*nf),w:W,h:r});
+  let guard=0;
+  while(targets.length&&guard++<600){
+    const T=targets.shift();if(T.w*T.h<E)continue;
+    let best=null;
+    pool.forEach((sc,i)=>{[false,true].forEach(rt=>{
+      const sw=rt?sc.h:sc.w,sh=rt?sc.w:sc.h,pw=Math.min(sw,T.w),ph=Math.min(sh,T.h);
+      const score=pw*ph-(rt?1e-6:0)+(pw>=T.w-1e-9?1e-3:0)+(ph>=T.h-1e-9?1e-3:0);
+      if(!best||score>best.score)best={i,rt,sw,sh,pw:r6(pw),ph:r6(ph),score}})});
+    if(!best||best.pw*best.ph<E){miss.push(T);continue}
+    const sc=pool.splice(best.i,1)[0],{rt,sw,sh,pw,ph}=best,gr=rt?(sc.gr==='w'?'h':'w'):sc.gr;
+    P.push({x:T.x,y:T.y,w:pw,h:ph,g:gr==='w'?'h':'v'});
+    if(sw-pw>E)pool.push({w:r6(sw-pw),h:sh,gr});
+    if(sh-ph>E)pool.push({w:pw,h:r6(sh-ph),gr});
+    const A1={x:T.x+pw,y:T.y,w:r6(T.w-pw),h:T.h},B1={x:T.x,y:T.y+ph,w:pw,h:r6(T.h-ph)};
+    const A2={x:T.x+pw,y:T.y,w:r6(T.w-pw),h:ph},B2={x:T.x,y:T.y+ph,w:T.w,h:r6(T.h-ph)};
+    const mx=(u,v)=>Math.max(u.w*u.h,v.w*v.h);
+    if(mx(A1,B1)>=mx(A2,B2))targets.unshift(A1,B1);else targets.unshift(A2,B2);
+  }
+  targets.forEach(T=>{if(T.w*T.h>=E)miss.push(T)});
+  const tf=o=>tr?{x:o.y,y:o.x,w:o.h,h:o.w,g:o.g==='h'?'v':'h'}:o;
+  return {P:P.map(tf),miss:miss.map(m=>{const t=tf(m);return {x:t.x,y:t.y,w:t.w,h:t.h}})};
+}
+function renderPreview(a,l,bad){
+  const vis=$('prev-vis'),info=$('prev-info'),sub=$('prev-sub'),note=$('prev-note');
+  const yes=priorizarEstetica==='Yes',lg=direccionVeta==='En dirección al largo';
+  const vdir=yes?(lg?'largo':'ancho'):vistaNV,tabs=$('vista-tabs');
+  tabs.classList.add('hidden');
+  sub.className='prev-sub '+(vdir||'area');
+  sub.textContent=(yes?'Vetas '+(lg?'al largo':'al ancho'):(vdir?'Sin respetar veta · vetas al '+vdir:'Sin respetar la veta'))+(a>0&&l>0&&!bad?' · '+fmt(a)+' m × '+fmt(l)+' m':'')+(isCust()?' · rollo de '+fmt(RW)+' m de ancho':'');
+  note.textContent=yes?'Las líneas marcan la dirección de las vetas. La zona rayada en rojo es el material que sobra.':vdir?'Solo para ver cómo quedaría: las líneas marcan la dirección de las vetas. Lo que se factura sigue siendo el cálculo por área.':'Aquí la veta no importa: las piezas se aprovechan al máximo y algunas pueden quedar giradas o unidas con retazos.';
+  if(bad){vis.innerHTML='<div class="prev-empty">Revisa las medidas:<br>el ancho debe ser menor o igual al largo.</div>';info.innerHTML='';return}
+  if(!(a>0&&l>0)){vis.innerHTML='<div class="prev-empty">Escribe el ancho y el largo<br>para ver cómo quedaría instalado.</div>';info.innerHTML='';return}
+  if(priorizarEstetica===null){sub.textContent='';note.textContent='';vis.innerHTML='<div class="prev-empty">Elige «Respetar veta» o «No respetar veta»<br>para ver cómo quedaría instalado.</div>';info.innerHTML='';return}
+  if(!yes){tabs.classList.remove('hidden');
+    ['ancho','largo'].forEach(k=>$('vt-'+k).classList.toggle('active',vistaNV===k))}
+  const chip=t=>'<span class="chipx">'+t+'</span>';
+  let chips='',sobs=[],tot=0,miss='';
+  const M0=Math.max(l,a)*.1+.35;
+  if(vdir){
+    const lgv=vdir==='largo',cross=lgv?a:l,len=lgv?l:a,n=cl(cross/RW),lastC=r6(cross-RW*(n-1)),wl=lastC<RW?r6(RW-lastC):0;
+    const wR=yes&&(!lgv&&wl>0);
+    vis.innerHTML=cropSVG(roomSVG(vdir,a,l,{waste:true,nw:!yes,rw:RW}),M0*.3,wR?0:M0*.5,wR?M0*.15:M0*.6,0);
+    chips=chip(n+(n===1?' tira':' tiras')+' de '+fmt(len)+' m')+chip(fmt(n*len)+' M lineales');
+    if(wl>0)sobs.push({d:fmt(len)+' × '+fmt(wl)+' m',m:r6(len*wl),k:1});
+    tot=Math.max(0,r6(n*len*RW-a*l));
+    if(!yes){
+      const ar=r6(a*l),df=r6(CALC.m2-ar);
+      const lay=layoutNV(a,l,vdir,CALC.L);
+      vis.innerHTML=cropSVG(installSVG(lay.P,a,l,lay.miss),M0*.65,M0*.5,M0*.1,0);
+      chips=chip(fmt(CALC.L)+' M lineales')+chip(lay.P.length+(lay.P.length===1?' pieza':' piezas'));sobs=[];tot=0;
+      note.textContent='Sin respetar veta solo hay dos formas de colocarlo: al ancho o al largo. Se factura el área completa (ancho × largo). Las líneas blancas son los cortes y uniones; las piezas giradas se ven con la veta en otra dirección.';
+      if(df>.004)miss='<div class="sobbox"><div class="sobt">Lo que sobra</div><div class="sobi"><b>'+fmt(df)+' m²</b><span>'+(isCust()?'Cubres ':'Facturas ')+fmt(CALC.m2)+' m² − área '+fmt(ar)+' m²</span></div></div>';
+      else if(df<-.004)miss='<div class="sobbox"><div class="sobt">Falta cubrir (por redondear hacia abajo)</div><div class="sobi"><b>'+fmt(-df)+' m²</b><span>'+(isCust()?'Cubres ':'Facturas ')+fmt(CALC.m2)+' m² − área '+fmt(ar)+' m²</span></div></div>';
+      else miss='<div class="sobbox ok"><div class="sobt">Lo que sobra</div><div class="sobn">No sobra material</div></div>';
+      info.innerHTML='<div class="chips">'+chips+'</div>'+miss;return;
+    }
+  }else{
+    const L0=cl(a*l)/2;let P=null;
+    try{P=simInstall(l,a,L0)}catch(e){P=null}
+    if(!P){vis.innerHTML='<div class="prev-empty">Con estas medidas, sin respetar la veta, los retazos no alcanzan para completar el piso con piezas enteras.<br>Conviene elegir «Respetar veta».</div>';info.innerHTML='';return}
+    const placed=P.filter(p=>p.locked);
+    vis.innerHTML=cropSVG(installSVG(placed,a,l,P.miss),M0*.65,M0*.5,M0*.1,0);
+    chips=chip(fmt(L0)+' M lineales');
+    const g={};
+    P.filter(p=>!p.locked&&p.w>.004&&p.h>.004).forEach(p=>{const A=Math.max(p.w,p.h),Bm=Math.min(p.w,p.h),k=fmt(A)+' × '+fmt(Bm)+' m';(g[k]=g[k]||{d:k,m:r6(A*Bm),k:0}).k++});
+    sobs=Object.values(g);
+    tot=r6(sobs.reduce((t,x)=>t+x.m*x.k,0));
+    if(P.miss&&P.miss.w>.004&&P.miss.h>.004){miss='<div class="sobbox"><div class="sobt">Falta cubrir (no alcanza el material)</div><div class="sobi"><b>'+fmt(P.miss.w)+' × '+fmt(P.miss.h)+' m</b><span>'+fmt(r6(P.miss.w*P.miss.h))+' m² sin piso</span></div></div>';note.textContent+=' La zona rayada en rojo quedaría sin piso.'}
+    if(placed.some(p=>p.g==='v'))note.textContent+=' Las piezas giradas se ven con la veta en otra dirección.';
+  }
+  let sb;
+  if(tot<=.004)sb='<div class="sobbox ok"><div class="sobt">Lo que sobra</div><div class="sobn">No sobra material</div></div>';
+  else sb='<div class="sobbox"><div class="sobt">Lo que sobra (cuánto por cuánto)</div>'+sobs.map(x=>'<div class="sobi"><b>'+x.d+'</b><span>'+(x.k>1?x.k+' piezas · ':'')+fmt(r6(x.m*x.k))+' m²</span></div>').join('')+'<div class="sobtot">Total que sobra: <b>'+fmt(tot)+' m²</b></div></div>';
+  info.innerHTML='<div class="chips">'+chips+'</div>'+miss+sb;
+}
+let CALC={m2:0};
+const ROLLO=20; /* rollo más chico (40 m²); el otro es de 50 m² = 25 M */
+let rolloM2=null;
+/* Cantidad que trae cada rollo cuando el ancho no es 2 M (se escribe en la ventana de despacho) */
+let rlVal=null,rlUnit='lin';
+function rolloLinC(){return rlVal>0?r6(rlUnit==='m2'?rlVal/RW:rlVal):null}
+function splitRolls(L,RL,W){
+  const ex=L>RL+.004;
+  if(!ex)return {pending:false,ex:false,full:L>=RL-.004,n:1,rem:0,RL,txt:'1 rollo completo'};
+  const n=Math.floor(r6(L/RL)),rem=r6(L-RL*n),rr=rem<.004?0:rem;
+  const txt=rr>0?(n===1?'1 rollo':n+' rollos')+' + retazo de '+fmt(rr)+' M × '+fmt(W)+' M':n+' rollos completos';
+  return {pending:false,ex:true,full:false,n,rem:rr,RL,txt};
+}
+function rollInfo(L){
+  if(isCust()){const R=rolloLinC();
+    if(!R)return {pending:false,ex:false,full:false,n:0,rem:0,RL:ROLLO,txt:'',ask:true};
+    return splitRolls(L,R,RW)}
+  if(L<=ROLLO+.004)return {pending:false,ex:false,full:false,n:0,rem:0,RL:ROLLO,txt:''};
+  if(!rolloM2)return {pending:true,ex:false,full:false,n:0,rem:0,RL:ROLLO,txt:''};
+  return splitRolls(L,rolloM2/2,2);
+}
+function warnTxt(ri){return ri.rem>0&&ri.n===1?'Revisar que la tonalidad de ambos rollos sea igual para evitar inconvenientes.':'Revisar que la tonalidad de todos los rollos sea igual para evitar inconvenientes.'}
+function setRollo(v){rolloM2=v;calcular();abrirDespacho()}
+function setRolloC(v){const x=parseFloat(v);rlVal=x>0?x:null;calcular();abrirDespacho()}
+function setRolloU(u){if(u===rlUnit)return;
+  if(rlVal>0){rlVal=Math.round((u==='m2'?rlVal*RW:rlVal/RW)*100)/100;$('rl-in').value=rlVal}
+  rlUnit=u;calcular();abrirDespacho()}
+function rlUI(ri){
+  const lin=rlUnit==='lin',R=rolloLinC(),eq=$('rl-eq'),rs=$('rl-res');
+  $('ru-lin').classList.toggle('active',lin);$('ru-m2').classList.toggle('active',!lin);
+  $('rl-unit').textContent=lin?'M':'m²';
+  $('w-rl').classList.toggle('err',$('rl-in').value.trim()!==''&&!(rlVal>0));
+  if(!R){eq.textContent='';rs.innerHTML='';return}
+  eq.textContent='Cada rollo: '+fmt(R)+' M lineales × '+fmt(RW)+' M de ancho = '+fmt(r6(R*RW))+' m²';
+  let h='';
+  if(ri.ex){
+    h+='<span class="chipx">🧻 '+ri.n+(ri.n===1?' rollo completo':' rollos completos')+'</span>';
+    h+=ri.rem>0?'<span class="chipx warn">✂️ Retazo: '+fmt(ri.rem)+' M × '+fmt(RW)+' M ('+fmt(r6(ri.rem*RW))+' m²)</span>':'<span class="chipx">✔ Sin retazo</span>';
+  }else{
+    h+='<span class="chipx">🧻 1 rollo'+(ri.full?' completo':' (se corta)')+'</span><span class="chipx">✔ Sin retazo</span>';
+  }
+  rs.innerHTML=h}
+function calcular(){
+  rwUI();
+  const largo=parseFloat($('largo').value)||0,ancho=parseFloat($('ancho').value)||0;
+  const bad=marcarRegla();
+  if(bad||largo<=0||ancho<=0||priorizarEstetica===null){
+    CALC={m2:0};$('res-rollos').classList.add('hidden');$('res-eq').classList.add('hidden');
+    $('res-vendes').textContent="0";$('res-despachan').textContent="0";$('res-pegamento').textContent="0";$('res-pegunit').textContent="galones";
+    renderPreview(ancho,largo,bad);return}
+  let m2,L;const cu=isCust();
+  const rd=redondeo==='up'?cl:redondeo==='down'?fl:(x=>Math.round(x*100)/100);
+  if(!cu){
+    if(priorizarEstetica==="No")m2=rd(largo*ancho);
+    else if(direccionVeta==="En dirección al largo")m2=rd(cl(ancho/2)*largo*2);
+    else m2=rd(cl(largo/2)*ancho*2);
+    L=Math.round(m2/2*100)/100;
+  }else{
+    /* rollo de otro ancho: se calcula en metros lineales y el redondeo es al metro */
+    let raw;
+    if(priorizarEstetica==="No")raw=largo*ancho/RW;
+    else if(direccionVeta==="En dirección al largo")raw=cl(ancho/RW)*largo;
+    else raw=cl(largo/RW)*ancho;
+    L=rd(raw);m2=Math.round(L*RW*100)/100;
+  }
+  CALC={m2,L,a:ancho,l:largo,est:priorizarEstetica==='Yes',lg:direccionVeta==='En dirección al largo',rw:RW};
+  $('res-vendes').textContent=cu?fmt(L):m2;
+  const eq=$('res-eq');eq.classList.toggle('hidden',!cu);eq.textContent=cu?'Cubre '+fmt(m2)+' m² · rollo de '+fmt(RW)+' M de ancho · se factura por metro lineal':'';
+  $('res-despachan').textContent=fmt(L);
+  const ri=rollInfo(L),rr=$('res-rollos');
+  rr.classList.toggle('hidden',!(ri.ex||ri.pending||ri.full));rr.textContent=ri.pending?'Pasa de 20 M: toca y elige el rollo ›':ri.txt;
+  const g=cl(largo*ancho/13);
+  $('res-pegamento').textContent=g;$('res-pegunit').textContent=g===1?'galón':'galones';
+  renderPreview(ancho,largo,false);
+}
+
+/* ---------- Ventana de despacho ---------- */
+function rolloSVG(L,n,len){
+  const id='cy'+(++_uid),hh=Math.max(2,(L+3)/6.5),rx=hh*.42,x0=rx+hh*.25,M=hh*.5,vw=x0+L+hh*1.6,vh=M+hh+hh*1.15,B=Math.max(vw,vh*1.7),fs=B/26,lw=B/300;
+  let h='<svg viewBox="0 0 '+vw+' '+vh+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">';
+  h+='<defs><linearGradient id="'+id+'" x1="0" x2="1"><stop offset="0" stop-color="#6e4222"/><stop offset=".45" stop-color="#e2b685"/><stop offset="1" stop-color="#7a4b25"/></linearGradient></defs>';
+  h+='<text x="'+x0+'" y="'+(M*.62)+'" font-size="'+(fs*.62)+'" font-weight="800" fill="#d35400">ROLLO · '+fmt(RW)+' M de ancho</text>';
+  if(L>=10)h+='<text x="'+(x0+L)+'" y="'+(M*.62)+'" text-anchor="end" font-size="'+(fs*.62)+'" font-weight="800" fill="#0a8f3f">TOPE '+fmt(L)+' M</text>';
+  h+='<rect x="'+(x0-rx)+'" y="'+M+'" width="'+rx+'" height="'+hh+'" rx="'+(hh*.06)+'" fill="url(#'+id+')" stroke="#4a2c12" stroke-width="'+(lw*1.5)+'"/>';
+  for(let k=0;k<n;k++){const x=x0+k*len;
+    h+='<rect x="'+x+'" y="'+M+'" width="'+len+'" height="'+hh+'" fill="'+(k%2?'#c99560':'#d6a66f')+'"/>';}
+  for(let yy=M+hh/8;yy<M+hh-.001;yy+=hh/8)h+='<line x1="'+x0+'" y1="'+yy+'" x2="'+(x0+L)+'" y2="'+yy+'" stroke="#6b3f1c" stroke-opacity=".35" stroke-width="'+lw+'"/>';
+  for(let k=1;k<n;k++){const x=x0+k*len;h+='<line x1="'+x+'" y1="'+M+'" x2="'+x+'" y2="'+(M+hh)+'" stroke="#fff" stroke-width="'+(lw*2.5)+'"/>';
+    }
+  if(n>1)for(let k=0;k<n;k++)if(len>fs*4.5){const x=x0+k*len;h+='<text x="'+(x+len/2)+'" y="'+(M+hh*.88)+'" text-anchor="middle" font-size="'+(fs*.9)+'" font-weight="800" fill="#fff" stroke="#4a2c12" stroke-width="'+(lw*3)+'" paint-order="stroke">tira '+(k+1)+'</text>';}
+  h+='<rect x="'+x0+'" y="'+M+'" width="'+L+'" height="'+hh+'" fill="none" stroke="#fff" stroke-width="'+(lw*2)+'"/>';
+  const step=L<=12?1:L<=30?2:L<=60?5:L<=120?10:20;
+  h+='<g stroke="#fff" stroke-width="'+(lw*1.5)+'" fill="#fff">';
+  for(let i=0;i<=L+1e-9;i+=step){const x=x0+i;h+='<line x1="'+x+'" y1="'+M+'" x2="'+x+'" y2="'+(M+hh*.13)+'"/><text stroke="#6b3f1c" stroke-width="'+(lw*2)+'" paint-order="stroke" x="'+x+'" y="'+(M+hh*.13+fs*.95)+'" text-anchor="middle" font-size="'+(fs*.62)+'" font-weight="700">'+i+'</text>';}
+  h+='</g>';
+  h+='<line x1="'+(x0+L)+'" y1="'+(M-hh*.12)+'" x2="'+(x0+L)+'" y2="'+(M+hh*1.12)+'" stroke="#0a8f3f" stroke-width="'+(lw*3)+'" stroke-dasharray="'+(lw*4)+' '+(lw*4)+'"/>';
+  const ty=M+hh+hh*.55,lab=fmt(L)+' M',pw=fs*(lab.length*.62+1.6);
+  h+='<g stroke="#0a8f3f" stroke-width="'+(lw*3)+'"><line x1="'+x0+'" y1="'+ty+'" x2="'+(x0+L)+'" y2="'+ty+'"/><line x1="'+x0+'" y1="'+(ty-fs*.45)+'" x2="'+x0+'" y2="'+(ty+fs*.45)+'"/><line x1="'+(x0+L)+'" y1="'+(ty-fs*.45)+'" x2="'+(x0+L)+'" y2="'+(ty+fs*.45)+'"/></g>';
+  h+='<rect x="'+(x0+L/2-pw/2)+'" y="'+(ty-fs*.95)+'" width="'+pw+'" height="'+(fs*1.9)+'" rx="'+(fs*.95)+'" fill="#fff" stroke="#0a8f3f" stroke-width="'+(lw*2)+'"/><text x="'+(x0+L/2)+'" y="'+(ty+fs*.35)+'" text-anchor="middle" font-size="'+fs+'" font-weight="900" fill="#0a6b30">'+lab+'</text>';
+  const rxp=x0+L+hh*.3;
+  h+='<g stroke="#d11" stroke-width="'+(lw*3)+'"><line x1="'+rxp+'" y1="'+M+'" x2="'+rxp+'" y2="'+(M+hh)+'"/><line x1="'+(rxp-fs*.4)+'" y1="'+M+'" x2="'+(rxp+fs*.4)+'" y2="'+M+'"/><line x1="'+(rxp-fs*.4)+'" y1="'+(M+hh)+'" x2="'+(rxp+fs*.4)+'" y2="'+(M+hh)+'"/></g>';
+  h+='<text transform="translate('+(rxp+fs*1.3)+' '+(M+hh/2)+') rotate(-90)" text-anchor="middle" font-size="'+fs+'" font-weight="900" fill="#d11">'+fmt(RW)+' M</text>';
+  return h+'</svg>';
+}
+function rollosSVG(n,rem,RL,W){
+  W=W||2;
+  const cnt=Math.min(n,4),cw=2.8,ch=3.4,ry=.6,x0=1,step=cw+1.5,m2=r6(RL*W);
+  const mid=n>cnt?6:0,vw=Math.max(rem>.004?30:24,x0+cnt*step+mid+(rem>.004?9.5:0)),fs=vw/28,lw=vw/340,id='cy'+(++_uid);
+  let h='',y=fs*1.8;
+  h+='<text x="'+x0+'" y="'+(y-fs*.7)+'" font-size="'+(fs*.78)+'" font-weight="800" fill="#d35400">'+(n===1?'1 ROLLO COMPLETO':n+' ROLLOS COMPLETOS')+(rem>.004?' + 1 RETAZO':'')+' · rollo de '+fmt(m2)+' m² ('+fmt(RL)+' M × '+fmt(W)+' M)</text>';
+  for(let k=0;k<cnt;k++){
+    const x=x0+k*step,cx=x+cw/2,top=y+ry,bot=top+ch;
+    h+='<ellipse cx="'+(x+cw/2)+'" cy="'+(bot+ry*.35)+'" rx="'+(cw/2+.35)+'" ry="'+(ry*.5)+'" fill="#000" opacity=".12"/>';
+    h+='<ellipse cx="'+cx+'" cy="'+bot+'" rx="'+(cw/2)+'" ry="'+ry+'" fill="url(#'+id+')" stroke="#4a2c12" stroke-width="'+(lw*1.5)+'"/>';
+    h+='<rect x="'+x+'" y="'+top+'" width="'+cw+'" height="'+ch+'" fill="url(#'+id+')"/>';
+    h+='<g stroke="#4a2c12" stroke-width="'+(lw*1.5)+'"><line x1="'+x+'" y1="'+top+'" x2="'+x+'" y2="'+bot+'"/><line x1="'+(x+cw)+'" y1="'+top+'" x2="'+(x+cw)+'" y2="'+bot+'"/></g>';
+    h+='<rect x="'+(x+cw*.16)+'" y="'+top+'" width="'+(cw*.1)+'" height="'+ch+'" fill="#fff" opacity=".2"/>';
+    h+='<ellipse cx="'+cx+'" cy="'+top+'" rx="'+(cw/2)+'" ry="'+ry+'" fill="#e8c697" stroke="#4a2c12" stroke-width="'+(lw*1.5)+'"/>';
+    for(let q=1;q<=3;q++){const f=1-q*.22;h+='<ellipse cx="'+cx+'" cy="'+top+'" rx="'+(cw/2*f)+'" ry="'+(ry*f)+'" fill="none" stroke="#a8733d" stroke-width="'+lw+'"/>';}
+    h+='<ellipse cx="'+cx+'" cy="'+top+'" rx="'+(cw*.07)+'" ry="'+(ry*.14)+'" fill="#5b3510"/>';
+    h+='<text x="'+cx+'" y="'+(bot+ry+fs*1.15)+'" text-anchor="middle" font-size="'+(fs*.85)+'" font-weight="900" fill="#5b3510">'+fmt(m2)+' m²</text>';
+  }
+  if(n>cnt)h+='<text x="'+(x0+cnt*step)+'" y="'+(y+ry+ch/2+fs*.5)+'" font-size="'+(fs*1.4)+'" font-weight="900" fill="#d35400">+'+(n-cnt)+' más</text>';
+  if(rem>.004){
+    const px=x0+cnt*step+mid,cy=y+ry+ch/2,sw=5.6,sh=1.9,sx=px+1.9,sy=cy-sh/2-.2;
+    h+='<text x="'+px+'" y="'+(cy+fs*.9)+'" font-size="'+(fs*2.4)+'" font-weight="900" fill="#d35400">+</text>';
+    h+='<rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" fill="#c99560"/>';
+    for(let yy=sy+sh/6;yy<sy+sh-.001;yy+=sh/6)h+='<line x1="'+sx+'" y1="'+yy+'" x2="'+(sx+sw)+'" y2="'+yy+'" stroke="#6b3f1c" stroke-opacity=".35" stroke-width="'+lw+'"/>';
+    h+='<rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" fill="none" stroke="#fff" stroke-width="'+(lw*2)+'"/>';
+    h+='<text x="'+(sx+sw/2)+'" y="'+(sy+sh+fs*1.15)+'" text-anchor="middle" font-size="'+(fs*.85)+'" font-weight="900" fill="#a05a00">RETAZO</text>';
+    h+='<text x="'+(sx+sw/2)+'" y="'+(sy+sh+fs*2.2)+'" text-anchor="middle" font-size="'+(fs*.8)+'" font-weight="800" fill="#5b3510">'+fmt(rem)+' M × '+fmt(W)+' M</text>';
+  }
+  const hgt=y+ry+ch+ry+fs*2;
+  let out='<svg viewBox="0 0 '+vw+' '+hgt+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><defs><linearGradient id="'+id+'" x1="0" x2="1"><stop offset="0" stop-color="#6e4222"/><stop offset=".45" stop-color="#e2b685"/><stop offset="1" stop-color="#7a4b25"/></linearGradient></defs>'+h+'</svg>';
+  if(rem>.004)out+='<div class="ex-cap" style="font-size:13px;font-weight:800;color:#a05a00;margin:10px 0 4px;text-align:left">RETAZO de '+fmt(rem)+' M × '+fmt(W)+' M · se corta de otro rollo</div>'+rolloSVG(rem,1,rem);
+  return out;
+}
+function abrirDespacho(){
+  const c=CALC,vis=$('dm-vis'),big=$('dm-big'),tx=$('dm-text'),pick=$('dm-pick');
+  $('dm-warn').classList.add('hidden');pick.classList.add('hidden');$('dm-cpick').classList.add('hidden');$('dm-cov').classList.add('hidden');
+  if(!(c.m2>0)){
+    vis.innerHTML='<div class="prev-empty">'+(priorizarEstetica===null&&parseFloat($('ancho').value)>0&&parseFloat($('largo').value)>0?'Elige «Respetar veta» o «No respetar veta»':'Escribe el ancho y el largo del área')+'<br>para ver cómo se despacha.</div>';big.style.display='none';$('dm-top').classList.add('hidden');tx.innerHTML='';
+  }else{
+    big.style.display='';$('dm-top').classList.remove('hidden');
+    const cu=isCust(),L=c.L,B=x=>'<b>'+x+'</b>';
+    let n=1,len=L,tiras=false;
+    if(c.est){const cross=c.lg?c.a:c.l,ln=c.lg?c.l:c.a,nn=cl(cross/c.rw);if(Math.abs(nn*ln*c.rw-c.m2)<.005){tiras=true;n=nn;len=ln}}
+    const ri=rollInfo(L),W=cu?c.rw:2;
+    if(cu){$('dm-cpick').classList.remove('hidden');rlUI(ri);
+      const ar=r6(c.a*c.l),cv=$('dm-cov');cv.classList.remove('hidden');
+      cv.innerHTML='<div class="cvl">m² a cubrir</div><div class="cvv">'+fmt(ar)+'<small>m²</small></div><div class="cvs">área '+fmt(c.a)+' × '+fmt(c.l)+' m</div>'}
+    const bt=cu?fmt(L)+' M lineales × '+fmt(W)+' M de ancho<br>= '+fmt(c.m2)+' m² de cobertura · se factura '+fmt(L)+' M lineales':fmt(L)+' M lineales × 2 M de ancho = '+fmt(c.m2)+' m² (lo que se factura)';
+    const sizeTxt=cu?fmt(L)+' M de largo × '+fmt(c.rw)+' M de ancho<small>= '+fmt(c.m2)+' m² de cobertura · se factura '+fmt(L)+' M lineales</small>':fmt(L)+' M de largo × 2 M de ancho<small>= '+fmt(c.m2)+' m² (lo que se factura)</small>';
+    if(L>ROLLO+.004&&!cu){pick.classList.remove('hidden');$('rp-40').classList.toggle('active',rolloM2===40);$('rp-50').classList.toggle('active',rolloM2===50)}
+    if(ri.pending){vis.innerHTML='<div class="prev-empty">Elige cuántos m² trae el rollo<br>para ver el dibujo del despacho.</div>';big.innerHTML=sizeTxt}
+    else if(ri.ex){vis.innerHTML=rollosSVG(ri.n,ri.rem,ri.RL,W);big.innerHTML=ri.txt+'<small>'+bt+'</small>';
+      $('dm-warn').classList.remove('hidden');$('dm-warn-tx').textContent=warnTxt(ri)}
+    else if(ri.full){vis.innerHTML=rollosSVG(1,0,ri.RL,W);big.innerHTML='1 rollo completo<small>'+bt+'</small>'}
+    else{vis.innerHTML=rolloSVG(L,tiras?n:1,tiras?len:L);big.innerHTML=sizeTxt;
+      if(cu&&!ri.ask)big.innerHTML='1 rollo<small>Se cortan '+fmt(L)+' M de un rollo de '+fmt(ri.RL)+' M · sin retazo</small>'}
+    const rt=redondeo==='up'?'hacia arriba':redondeo==='down'?'hacia abajo':'sin redondear';
+    let st=['Se facturan '+B(fmt(c.m2)+' m²')+'.',
+      'El rollo mide '+B('2 M de ancho')+', así que cada metro lineal que se estira da '+B('2 m²')+'.',
+      'Por eso se divide: '+B(fmt(c.m2)+' ÷ 2 = '+fmt(L)+' M lineales')+'. Ese es el largo que se corta del rollo.'];
+    if(tiras)st.push('Con vetas '+(c.lg?'al largo':'al ancho')+' son '+B(n+(n===1?' tira':' tiras')+' de '+fmt(len)+' m')+' una detrás de otra: '+n+' × '+fmt(len)+' = '+B(fmt(n*len)+' M lineales')+'.');
+    else if(!c.est)st.push('Como no se respeta la veta, se calcula por área: '+fmt(c.a)+' × '+fmt(c.l)+' = '+fmt(r6(c.a*c.l))+' m² ('+rt+') = '+B(fmt(c.m2)+' m²')+'.');
+    if(ri.ex)st.push('Cada rollo trae '+B(rolloM2+' m² ('+ri.RL+' M lineales)')+' y se necesitan '+B(fmt(L)+' M')+', así que se despacha '+B(ri.txt)+'.');
+    else if(ri.full)st.push('El pedido coincide con un rollo de '+B(rolloM2+' m²')+': se despacha '+B('1 rollo completo')+', sin cortarlo.');
+    if(!ri.ex&&!ri.full)st.push('Al cliente le despachan '+B(fmt(L)+' M de largo × 2 M de ancho = '+fmt(c.m2)+' m²')+'.');
+    if(cu)st=stepsCust(c,L,rt,B,ri);
+    tx.innerHTML='<ol>'+st.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+  }
+  $('dm').classList.remove('hidden');
+}
+function cerrarDespacho(){$('dm').classList.add('hidden')}
+
+/* ---------- Desplegable ---------- */
+let learnOpened=false;
+function toggleLearn(){
+  const b=$('learn-body'),open=b.classList.toggle('hidden')===false;
+  $('learn-btn').classList.toggle('open',open);$('learn-btn').setAttribute('aria-expanded',open);
+  if(open){
+    const a=parseFloat($('ancho').value),l=parseFloat($('largo').value);
+    if(a>0&&l>0&&a<=l&&l<=MAXD&&(Math.abs(a-S.a)>1e-9||Math.abs(l-S.l)>1e-9)){$('s-a').value=a;$('s-l').value=l;simReset()}
+    else if(!learnOpened)simReset();
+    learnOpened=true;
+    setTimeout(()=>$('learn-btn').scrollIntoView({behavior:'smooth',block:'start'}),50);
+  }
+}
+
+/* ---------- Simulador por pasos ---------- */
+const S={a:3,l:7,mode:'area',step:1,billed:0,P:[],A:0,done:false,plan:[],k:0,opDone:false,fin:false,drag:null,hover:null,msg:'',sc:40,W:0,H:0,nid:0,exp:false,fx:false,cutBtn:null};
+const TY=1.2,OX=2.1,RY=TY+3.6;
+const fmt=n=>(Math.round(n*100)/100).toString(),snap5=v=>Math.round(v*100)/100,r2=v=>Math.round(v*100)/100,sn5=v=>Math.round(v*2)/2,LL=()=>S.billed/2;
+const NAMES={area:'No respetar veta',largo:'Respetar veta · al largo',ancho:'Respetar veta · al ancho'};
+function m2(){const{a,l,mode}=S,c=x=>Math.ceil(Math.round(x*1e6)/1e6);return mode==='area'?c(a*l):mode==='largo'?c(c(a/2)*l*2):c(c(l/2)*a*2)}
+const FORM={
+ area:["m² = ancho × largo (redondeado hacia arriba)","Sin importar las vetas ni cuántas piezas queden."],
+ largo:["m² = (ancho ÷ 2, redondeado hacia arriba) × largo × 2","Vetas en el sentido del largo. <b>Se compra más m².</b>"],
+ ancho:["m² = (largo ÷ 2, redondeado hacia arriba) × ancho × 2","Vetas en el sentido del ancho. <b>Se compra más m².</b>"]};
+/* Plan de corte: lista de pasos (cortar / girar / colocar) calculada de antemano */
+function buildPlan(mode,l,a,L0,part){
+  const V=[{id:0,w:L0,h:2}];let nid=1,bad=false,miss=null;const ops=[],E=1e-9,get=id=>V.find(p=>p.id===id);
+  const cut=(id,ax,at)=>{const p=get(id);at=snap5(at);
+    if(ax==='v'){if(at<=0||at>=p.w)bad=true;V.push({id:nid,w:r2(p.w-at),h:p.h});p.w=at}
+    else{if(at<=0||at>=p.h)bad=true;V.push({id:nid,w:p.w,h:r2(p.h-at)});p.h=at}
+    ops.push({t:'cut',id,ax,at});return nid++};
+  const rot=id=>{const p=get(id),t=p.w;p.w=p.h;p.h=t;ops.push({t:'rot',id})};
+  const placed=new Set(),put=(id,x,y)=>{placed.add(id);ops.push({t:'put',id,x,y})};
+  let cur=0;
+  if(mode==='largo'){const n=Math.ceil(r2(a/2));
+    for(let k=0;k<n;k++){const rh=r2(Math.min(2,a-2*k)),row=cur;if(k<n-1)cur=cut(cur,'v',l);if(rh<2)cut(row,'h',rh);put(row,0,2*k)}}
+  else if(mode==='ancho'){const n=Math.ceil(r2(l/2));
+    for(let k=0;k<n;k++){const cw=r2(Math.min(2,l-2*k)),col=cur;if(k<n-1)cur=cut(cur,'v',a);if(cw<2)cut(col,'h',cw);rot(col);put(col,2*k,0)}}
+  else{const nf=Math.floor(r2(a/2)),r=r2(a-2*nf);
+    for(let k=0;k<nf;k++){const row=cur;if(get(cur).w>l+E)cur=cut(cur,'v',l);put(row,0,2*k)}
+    if(r>E){let need=l,x=0,sub=cur,guard=0;
+      while(need>E&&guard++<60){
+        let p=sub!=null?get(sub):null;
+        if(!p||placed.has(p.id)||Math.max(p.w,p.h)<r-E){
+          const un=V.filter(q=>!placed.has(q.id)&&Math.max(q.w,q.h)>=r-E).sort((m,n)=>n.w*n.h-m.w*m.h)[0];
+          if(!un){bad=true;break}
+          sub=un.id;p=un}
+        let nxt=null;
+        if(p.h<r-E){ /* retazo largo y delgado: se corta un tramo del largo que falta y se gira */
+          if(p.w>r+E)nxt=cut(sub,'v',r);
+          rot(sub)}
+        else if(p.h>r+E)nxt=cut(sub,'h',r);
+        p=get(sub);
+        if(p.w>need+E)cut(sub,'v',need);
+        put(sub,x,2*nf);x=r2(x+get(sub).w);need=r2(need-get(sub).w);sub=nxt}
+      if(need>E){bad=true;miss={x:r2(l-need),y:2*nf,w:need,h:r}}}}
+  buildPlan.bad=bad;buildPlan.miss=miss;return bad&&!part?null:ops;
+}
+function apply(op){const p=S.P.find(q=>q.id===op.id);
+  if(op.t==='cut'){if(op.ax==='v'){S.P.push({...p,id:S.nid++,x:r2(p.x+op.at),w:r2(p.w-op.at)});p.w=op.at}else{S.P.push({...p,id:S.nid++,y:r2(p.y+op.at),h:r2(p.h-op.at)});p.h=op.at}}
+  else if(op.t==='rot'){const t=p.w;p.w=p.h;p.h=t;p.g=p.g==='h'?'v':'h';p.y=TY}
+  else if(op.t==='fill'){p.w=op.w;p.h=op.h}
+  else{p.x=OX+op.x;p.y=RY+op.y;p.locked=true}
+}
+function setMode(m){S.mode=m;simReset()}
+const sn=v=>Math.round(v*100)/100;
+function fixDims(){$('s-a').value=S.a;$('s-l').value=S.l}
+function simEstetica(yes){if(yes)openVeta();else{if(S.mode!=='area')setMode('area');else refresh()}}
+function openVeta(){
+  $('vm-dims').textContent='ancho '+fmt(S.a)+' m × largo '+fmt(S.l)+' m';
+  $('vm-p-largo').innerHTML=roomSVG('largo',S.a,S.l);$('vm-p-ancho').innerHTML=roomSVG('ancho',S.a,S.l);
+  $('vm-c-largo').classList.toggle('sel',S.mode==='largo');$('vm-c-ancho').classList.toggle('sel',S.mode==='ancho');
+  $('vm').classList.remove('hidden');
+}
+function vetaPick(m){$('vm').classList.add('hidden');setMode(m)}
+function vetaCancel(){$('vm').classList.add('hidden');refresh()}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('sm').classList.contains('hidden'))stepClose();else if(!$('vm').classList.contains('hidden'))vetaCancel();else if(!$('dm').classList.contains('hidden'))cerrarDespacho();else if(!$('rm').classList.contains('hidden'))cerrarRegla()});
+function fSteps(){
+  const a=S.a,l=S.l,B=x=>'<b>'+x+'</b>',q=m2();let r=[];
+  if(S.mode==='area'){
+    r=['Multiplica ancho × largo: '+fmt(a)+' × '+fmt(l)+' = '+B(fmt(a*l)),'Redondea hacia arriba (sin decimales): '+B(q+' m²')];
+  }else{
+    const lg=S.mode==='largo',cross=lg?a:l,len=lg?l:a,n=Math.ceil(cross/2);
+    r=['¿Cuántas tiras de 2 m caben en el <u>'+(lg?'ancho':'largo')+'</u>? '+fmt(cross)+' ÷ 2 = '+fmt(cross/2)+(Number.isInteger(cross/2)?'':' → se sube al entero siguiente')+' = '+B(n+(n===1?' tira':' tiras')),
+       'Cada tira mide el <u>'+(lg?'largo':'ancho')+'</u> ('+fmt(len)+' m): '+n+' × '+fmt(len)+' = '+B(fmt(n*len)+' metros lineales'),
+       'Cada metro lineal del rollo son 2 m²: '+fmt(n*len)+' × 2 = '+B(q+' m²')];
+  }
+  return '<ol style="padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:14px;margin-top:4px">'+r.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+}
+function hintMal(q){
+  if(S.mode==='area')return '';
+  const lg=S.mode==='largo',cross=lg?S.a:S.l,len=lg?S.l:S.a;
+  if(Math.abs(q-cross*len*2)<1e-9)return ' Parece que multiplicaste el '+(lg?'ancho':'largo')+' completo ('+fmt(cross)+'). Primero se divide entre 2: '+fmt(cross)+' ÷ 2 = '+fmt(cross/2)+(Number.isInteger(cross/2)?'':' (se redondea hacia arriba)')+'.';
+  if(Math.abs(q-Math.ceil(S.a*S.l))<1e-9)return ' Ese es el área del cuarto. Respetando la veta se compran tiras completas.';
+  return ' Usa el botón «Ver resultado» para ver el paso a paso.';
+}
+function toggleFx(){S.fx=!S.fx;refresh()}
+function toggleExp(){S.exp=!S.exp;refresh()}
+/* Dibujo del cuarto del cliente con tiras de 2 m (vista previa) */
+let _uid=0;
+function roomSVG(mode,a,l,o){
+  o=o||{};
+  const W2=o.rw||2,lg=mode==='largo',cross=lg?a:l,n=Math.ceil(r6(cross/W2)),lastC=r6(cross-W2*(n-1)),wl=o.waste&&!o.nw&&lastC<W2?r6(W2-lastC):0;
+  const mx=Math.max(l,a),M=mx*.1+.35,wx=lg?0:wl,wy=lg?wl:0,vw=l+2*M+wx,vh=a+2*M+wy,B=Math.max(vw,vh),fs=B/24,lw=B/260,hid='ht'+(++_uid);
+  let h='<svg viewBox="0 0 '+vw+' '+vh+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">';
+  h+='<defs><pattern id="'+hid+'" width="'+(B/55)+'" height="'+(B/55)+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="'+(B/55)+'" stroke="#d11" stroke-width="'+(B/260)+'"/></pattern></defs>';
+  h+='<rect x="'+(M-lw*2)+'" y="'+(M-lw*2)+'" width="'+(l+lw*4)+'" height="'+(a+lw*4)+'" fill="#4a545c"/>';
+  for(let k=0;k<n;k++){
+    let x,y,w,hh;
+    if(lg){x=M;y=M+W2*k;w=l;hh=Math.min(W2,a-W2*k)}else{x=M+W2*k;y=M;w=Math.min(W2,l-W2*k);hh=a}
+    const dim=o.hl&&o.hl.indexOf(k)<0;
+    h+='<g opacity="'+(dim?.28:1)+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="'+(k%2?'#c99560':'#d6a66f')+'"/>';
+    if(lg)for(let yy=y+.125;yy<y+hh;yy+=.25)h+='<line x1="'+x+'" y1="'+yy+'" x2="'+(x+w)+'" y2="'+yy+'" stroke="#6b3f1c" stroke-opacity=".35" stroke-width="'+lw+'"/>';
+    else for(let xx=x+.125;xx<x+w;xx+=.25)h+='<line x1="'+xx+'" y1="'+y+'" x2="'+xx+'" y2="'+(y+hh)+'" stroke="#6b3f1c" stroke-opacity=".35" stroke-width="'+lw+'"/>';
+    h+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="none" stroke="#fff" stroke-width="'+(lw*1.6)+'"/></g>';
+    if(o.hl&&!dim)h+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="none" stroke="#f07f0a" stroke-width="'+(lw*4)+'"/>';
+    if(o.num){const cx=lg?x+fs*1.4:x+w/2,cy=lg?y+hh/2:y+fs*1.4;
+      h+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(fs*.85)+'" fill="#fff" stroke="#f07f0a" stroke-width="'+(lw*3)+'"/><text x="'+cx+'" y="'+(cy+fs*.35)+'" text-anchor="middle" font-size="'+(fs*1.1)+'" font-weight="900" fill="#c25a00">'+(k+1)+'</text>';}
+    if(o.dimStrip&&!dim){const len=lg?l:a,t=fs*.35;
+      if(lg){const yy=y+hh/2;h+='<g stroke="#d35400" stroke-width="'+(lw*3)+'"><line x1="'+x+'" y1="'+yy+'" x2="'+(x+w)+'" y2="'+yy+'"/><line x1="'+x+'" y1="'+(yy-t)+'" x2="'+x+'" y2="'+(yy+t)+'"/><line x1="'+(x+w)+'" y1="'+(yy-t)+'" x2="'+(x+w)+'" y2="'+(yy+t)+'"/></g>';
+        h+='<rect x="'+(x+w/2-fs*2.4)+'" y="'+(yy-fs*.9)+'" width="'+(fs*4.8)+'" height="'+(fs*1.8)+'" rx="'+(fs*.9)+'" fill="#fff" stroke="#d35400" stroke-width="'+(lw*2)+'"/><text x="'+(x+w/2)+'" y="'+(yy+fs*.35)+'" text-anchor="middle" font-size="'+fs+'" font-weight="900" fill="#c25a00">'+fmt(len)+' m</text>';}
+      else{const xx=x+w/2;h+='<g stroke="#d35400" stroke-width="'+(lw*3)+'"><line x1="'+xx+'" y1="'+y+'" x2="'+xx+'" y2="'+(y+hh)+'"/><line x1="'+(xx-t)+'" y1="'+y+'" x2="'+(xx+t)+'" y2="'+y+'"/><line x1="'+(xx-t)+'" y1="'+(y+hh)+'" x2="'+(xx+t)+'" y2="'+(y+hh)+'"/></g>';
+        h+='<rect x="'+(xx-fs*2.4)+'" y="'+(y+hh/2-fs*.9)+'" width="'+(fs*4.8)+'" height="'+(fs*1.8)+'" rx="'+(fs*.9)+'" fill="#fff" stroke="#d35400" stroke-width="'+(lw*2)+'"/><text x="'+xx+'" y="'+(y+hh/2+fs*.35)+'" text-anchor="middle" font-size="'+fs+'" font-weight="900" fill="#c25a00">'+fmt(len)+' m</text>';}}
+  }
+  if(wl>0){
+    const wx0=lg?M:M+l,wy0=lg?M+a:M,ww=lg?l:wl,wh=lg?wl:a;
+    h+='<rect x="'+wx0+'" y="'+wy0+'" width="'+ww+'" height="'+wh+'" fill="url(#'+hid+')" stroke="#d11" stroke-width="'+(lw*2)+'" stroke-dasharray="'+(lw*6)+' '+(lw*4)+'"/>';
+    h+='<text x="'+(wx0+ww/2)+'" y="'+(wy0+wh/2+fs*.35)+'" text-anchor="middle" font-size="'+(fs*.9)+'" font-weight="900" fill="#d11" stroke="#fff" stroke-width="'+(lw*3)+'" paint-order="stroke">sobra</text>';
+    const xr=wx0+ww+M*.22,cr=fs*.3;
+    h+='<g stroke="#d11" stroke-width="'+(lw*2.5)+'"><line x1="'+xr+'" y1="'+wy0+'" x2="'+xr+'" y2="'+(wy0+wh)+'"/><line x1="'+(xr-cr)+'" y1="'+wy0+'" x2="'+(xr+cr)+'" y2="'+wy0+'"/><line x1="'+(xr-cr)+'" y1="'+(wy0+wh)+'" x2="'+(xr+cr)+'" y2="'+(wy0+wh)+'"/></g>';
+    h+='<text transform="translate('+(xr+fs*.95)+' '+(wy0+wh/2)+') rotate(-90)" text-anchor="middle" font-size="'+(fs*.9)+'" font-weight="800" fill="#d11">'+fmt(wh)+' m</text>';
+    if(!lg){const yb=wy0+wh+M*.22;
+      h+='<g stroke="#d11" stroke-width="'+(lw*2.5)+'"><line x1="'+wx0+'" y1="'+yb+'" x2="'+(wx0+ww)+'" y2="'+yb+'"/><line x1="'+wx0+'" y1="'+(yb-cr)+'" x2="'+wx0+'" y2="'+(yb+cr)+'"/><line x1="'+(wx0+ww)+'" y1="'+(yb-cr)+'" x2="'+(wx0+ww)+'" y2="'+(yb+cr)+'"/></g>';
+      h+='<text x="'+(wx0+ww/2)+'" y="'+(yb+fs*1.25)+'" text-anchor="middle" font-size="'+(fs*.9)+'" font-weight="800" fill="#d11">'+fmt(ww)+' m</text>';}
+  }
+  if(!o.hl&&!o.num){const tx=lg?'↔ vetas':'↕ vetas',pw=fs*5.4,ph=fs*1.8,cx=M+l/2,cy=M+a/2;
+    h+='<rect x="'+(cx-pw/2)+'" y="'+(cy-ph/2)+'" width="'+pw+'" height="'+ph+'" rx="'+(ph/2)+'" fill="#fff" opacity=".9"/><text x="'+cx+'" y="'+(cy+fs*.35)+'" text-anchor="middle" font-size="'+fs+'" font-weight="900" fill="#222">'+tx+'</text>';}
+  h+='<text x="'+(M+l/2)+'" y="'+(o.waste?M*.65:M+a+wy+M*.65)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#d11">'+fmt(l)+' m</text>';
+  h+='<text transform="translate('+(M*.45)+' '+(M+a/2)+') rotate(-90)" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#0a8f3f">'+fmt(a)+' m</text>';
+  return h+'</svg>';
+}
+/* Cuadrícula de 1 m² (modo por área) */
+function gridSVG(a,l){
+  const M=Math.max(l,a)*.1+.35,vw=l+2*M,vh=a+2*M,B=Math.max(vw,vh),fs=B/24,lw=B/260;
+  let h='<svg viewBox="0 0 '+vw+' '+vh+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><rect x="'+M+'" y="'+M+'" width="'+l+'" height="'+a+'" fill="#d6a66f"/>';
+  for(let i=1;i<l;i++)h+='<line x1="'+(M+i)+'" y1="'+M+'" x2="'+(M+i)+'" y2="'+(M+a)+'" stroke="#fff" stroke-width="'+lw+'"/>';
+  for(let j=1;j<a;j++)h+='<line x1="'+M+'" y1="'+(M+j)+'" x2="'+(M+l)+'" y2="'+(M+j)+'" stroke="#fff" stroke-width="'+lw+'"/>';
+  h+='<rect x="'+M+'" y="'+M+'" width="1" height="1" fill="rgba(240,127,10,.45)" stroke="#f07f0a" stroke-width="'+(lw*4)+'"/>';
+  h+='<rect x="'+M+'" y="'+M+'" width="'+l+'" height="'+a+'" fill="none" stroke="#4a545c" stroke-width="'+(lw*3)+'"/>';
+  h+='<text x="'+(M+l/2)+'" y="'+(M+a+M*.65)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#d11">'+fmt(l)+' m</text>';
+  h+='<text transform="translate('+(M*.45)+' '+(M+a/2)+') rotate(-90)" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#0a8f3f">'+fmt(a)+' m</text>';
+  return h+'</svg>';
+}
+/* Barra del rollo: n tiras una detrás de otra */
+function barSVG(n,len,o){
+  o=o||{};const T=n*len,M=Math.max(T*.07,.8),v0=T+2*M,barH=Math.max(2,v0/7),vh=barH+M*3,B=Math.max(v0,vh*1.6),fs=B/26,lw=B/300,X0=Math.max(M,fs*2.4),vw=T+X0+M;
+  let h='<svg viewBox="0 0 '+vw+' '+vh+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">';
+  for(let k=0;k<n;k++){const x=X0+k*len;
+    h+='<rect x="'+x+'" y="'+M+'" width="'+len+'" height="'+barH+'" fill="'+(o.area?'#8fd19e':(k%2?'#c99560':'#d6a66f'))+'" stroke="#fff" stroke-width="'+(lw*2)+'"/>';
+    if(n>1&&!o.area&&len>fs*3)h+='<text x="'+(x+len/2)+'" y="'+(M+barH/2+fs*.35)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#fff" stroke="#4a2c12" stroke-width="'+(lw*3)+'" paint-order="stroke">tira '+(k+1)+'</text>';}
+  const ty=M+barH+M*.9;
+  h+='<g stroke="#0a8f3f" stroke-width="'+(lw*3)+'"><line x1="'+X0+'" y1="'+ty+'" x2="'+(X0+T)+'" y2="'+ty+'"/><line x1="'+X0+'" y1="'+(ty-fs*.4)+'" x2="'+X0+'" y2="'+(ty+fs*.4)+'"/><line x1="'+(X0+T)+'" y1="'+(ty-fs*.4)+'" x2="'+(X0+T)+'" y2="'+(ty+fs*.4)+'"/></g>';
+  const lab=o.label||(n>1?n+' × '+fmt(len)+' = '+fmt(T)+' M':fmt(T)+' M');
+  const lw2=fs*(lab.length*.6+1.4);
+  h+='<rect x="'+(X0+T/2-lw2/2)+'" y="'+(ty-fs*.95)+'" width="'+lw2+'" height="'+(fs*1.9)+'" rx="'+(fs*.95)+'" fill="#fff" stroke="#0a8f3f" stroke-width="'+(lw*2)+'"/><text x="'+(X0+T/2)+'" y="'+(ty+fs*.35)+'" text-anchor="middle" font-size="'+fs+'" font-weight="900" fill="#0a6b30">'+lab+'</text>';
+  const hx=X0-fs*1.1;
+  h+='<g stroke="#d11" stroke-width="'+(lw*3)+'"><line x1="'+hx+'" y1="'+M+'" x2="'+hx+'" y2="'+(M+barH)+'"/><line x1="'+(hx-fs*.4)+'" y1="'+M+'" x2="'+(hx+fs*.4)+'" y2="'+M+'"/><line x1="'+(hx-fs*.4)+'" y1="'+(M+barH)+'" x2="'+(hx+fs*.4)+'" y2="'+(M+barH)+'"/></g>';
+  h+='<text transform="translate('+(hx-fs*.7)+' '+(M+barH/2)+') rotate(-90)" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#d11">2 m</text>';
+  if(o.area){const t=o.area,tw=fs*(t.length*.62+1.6);h+='<rect x="'+(X0+T/2-tw/2)+'" y="'+(M+barH/2-fs)+'" width="'+tw+'" height="'+(fs*2)+'" rx="'+fs+'" fill="#fff" stroke="#006600" stroke-width="'+(lw*3)+'"/><text x="'+(X0+T/2)+'" y="'+(M+barH/2+fs*.38)+'" text-anchor="middle" font-size="'+(fs*1.1)+'" font-weight="900" fill="#006600">'+t+'</text>';}
+  return h+'</svg>';
+}
+/* Explicación paso a paso del resultado */
+function stepsData(){
+  const a=S.a,l=S.l,q=m2(),mode=S.mode,B=x=>'<b>'+x+'</b>',D=[];
+  if(mode==='area'){
+    const raw=a*l,int=Number.isInteger(raw);
+    D.push({title:'Multiplica ancho × largo',short:'Multiplica el ancho por el largo del cuarto: '+fmt(a)+' × '+fmt(l)+' = '+B(fmt(raw)+' m²')+'.',
+      vis:gridSVG(a,l)+'<div class="ex-cap">Cada cuadradito es 1 m²</div>',
+      txt:'<p>Imagina el piso del cuarto dividido en cuadraditos de <b>1 m × 1 m</b>. Cada cuadradito es <b>1 m²</b>.</p><p>Para saber cuántos hay, multiplicas los que caben a lo ancho ('+fmt(a)+') por los que caben a lo largo ('+fmt(l)+').</p>',
+      res:fmt(a)+' × '+fmt(l)+' = '+fmt(raw)+' m²'});
+    D.push({title:'Redondea hacia arriba',short:int?'Ya es un número entero, no hace falta redondear: '+B(q+' m²')+'.':'No se vende en fracciones, así que se redondea hacia arriba: '+B(q+' m²')+'.',
+      vis:'<div class="bigflow"><span>'+fmt(raw)+'</span><span class="ar">→</span><span class="ok">'+q+' m²</span></div>',
+      txt:int?'<p>Como '+fmt(raw)+' ya es un número entero, no hay nada que redondear.</p><p>Se factura <b>'+q+' m²</b>.</p>':'<p>El piso no se vende por pedacitos. Si el resultado trae decimales, igual se factura el <b>número entero siguiente</b>.</p><p>Siempre sube, nunca baja: '+fmt(raw)+' pasa a '+q+'.</p>',
+      res:'Cantidad a escribir: '+q+' m²'});
+    D.push({title:'¿Cuánto se despacha?',short:'Se despachan '+q+' ÷ 2 = '+B(fmt(q/2)+' M lineales')+' del rollo (paso 2).',
+      vis:barSVG(1,q/2,{label:fmt(q/2)+' M lineales'}),
+      txt:'<p>El rollo mide <b>2 m de ancho</b>. Cada metro que se estira del rollo da 2 m².</p><p>Por eso divides los m² entre 2 para saber cuántos <b>metros lineales</b> se cortan.</p>',
+      res:q+' ÷ 2 = '+fmt(q/2)+' M lineales'});
+    return D;
+  }
+  const lg=mode==='largo',cross=lg?a:l,len=lg?l:a,n=Math.ceil(cross/2),T=n*len,sob=q-a*l,area=Math.ceil(a*l),ex=Number.isInteger(cross/2);
+  const hlq='<mark class="hl">pero se compran '+q+' m²</mark>';
+  D.push({title:'¿Cuánto mide cada tira?',short:'Vetas '+(lg?'al largo':'al ancho')+': cada tira va en el sentido de las vetas, así que mide '+B(fmt(len)+' m')+' ('+(lg?'el largo':'el ancho')+' del cuarto).',
+    vis:roomSVG(mode,a,l,{hl:[0],dimStrip:true})+'<div class="ex-cap">Una tira (marcada en naranja) con sus vetas</div>',
+    txt:'<p>Con vetas '+(lg?'al largo':'al ancho')+', las tiras se colocan <b>en el mismo sentido de las vetas</b>: '+(lg?'acostadas, de pared a pared a lo largo del cuarto.':'de lado a lado, a lo ancho del cuarto.')+'</p><p>Por eso cada tira mide lo mismo que '+(lg?'el largo':'el ancho')+' del cuarto: <b>'+fmt(len)+' m</b>.</p><p>Cada tira se corta completa, sin juntar pedazos, para que todas las vetas queden iguales.</p>',
+    res:'Cada tira mide '+fmt(len)+' m'});
+  D.push({title:'¿Cuántas tiras necesito?',short:'El rollo mide 2 m de ancho y el lado que hay que cubrir mide '+fmt(cross)+' m ('+(lg?'el ancho':'el largo')+' del cuarto). '+fmt(cross)+' ÷ 2 = '+fmt(cross/2)+(ex?'':' → se redondea hacia arriba')+': '+B(n+(n===1?' tira':' tiras'))+'.',
+    vis:roomSVG(mode,a,l,{num:true,waste:true})+'<div class="ex-cap">Tiras numeradas'+(ex?'':' · la zona rayada es lo que sobra')+'</div>',
+    txt:'<p>Cada tira cubre <b>2 m</b> (el ancho del rollo). El lado que hay que cubrir mide <b>'+fmt(cross)+' m</b> ('+(lg?'el ancho':'el largo')+' del cuarto).</p><p>Dividimos: <b>'+fmt(cross)+' ÷ 2 = '+fmt(cross/2)+'</b>.</p>'+(ex?'<p>Da justo, sin decimales: no sobra nada a ese lado.</p>':'<p>Da con decimales y <b>no se puede comprar media tira</b>. Se compra la tira completa y se corta lo que sobra (zona rayada). Por eso se redondea hacia arriba: <b>'+n+' tiras</b>.</p>'),
+    res:n+(n===1?' tira':' tiras')});
+  D.push({title:'Metros lineales',short:'Metros lineales: '+n+' tiras × '+fmt(len)+' m = '+B(fmt(T)+' M')+'.',
+    vis:barSVG(n,len)+'<div class="ex-cap">Las tiras una detrás de otra, como salen del rollo</div>',
+    txt:'<p><b>Metros lineales</b> son los metros de rollo que se gastan.</p><p>Si pones las '+n+(n===1?' tira':' tiras')+' una detrás de otra, cada una de '+fmt(len)+' m, el rollo que se usa mide '+n+' × '+fmt(len)+' = <b>'+fmt(T)+' M</b>.</p>',
+    res:n+' × '+fmt(len)+' = '+fmt(T)+' M lineales'});
+  D.push({title:'Pasa a m²',short:'Metros cuadrados: '+fmt(T)+' M × 2 m (ancho del rollo) = '+B(q+' m²')+'.',
+    vis:barSVG(n,len,{area:q+' m²',label:fmt(T)+' M × 2 m'}),
+    txt:'<p>El rollo mide 2 m de ancho, así que <b>cada metro lineal cubre 2 m²</b>.</p><p>Multiplicas: '+fmt(T)+' × 2 = <b>'+q+' m²</b>.</p><p>El cuarto tiene '+fmt(a*l)+' m², '+hlq+': sobran '+fmt(sob)+' m² de retazos. Es el precio de que todas las vetas queden en la misma dirección.</p>',
+    res:'Cantidad a escribir: '+q+' m²'});
+  D.push({title:'¿Cuánto se despacha?',short:'Se despachan '+q+' ÷ 2 = '+B(fmt(q/2)+' M lineales')+' del rollo (paso 2).',
+    vis:barSVG(1,q/2,{label:fmt(q/2)+' M lineales'}),
+    txt:'<p>Lo que despacha el almacén es el rollo, medido en metros lineales: '+q+' ÷ 2 = <b>'+fmt(q/2)+' M</b>.</p><p>Es el mismo número del paso 3. En el paso 2 del simulador estiras justo esa medida.</p>',
+    res:q+' ÷ 2 = '+fmt(q/2)+' M lineales'});
+  return D;
+}
+function explain(){
+  const a=S.a,l=S.l,q=m2(),mode=S.mode,D=stepsData();let note='',pv='';
+  if(mode==='area'){{const pl=buildPlan('area',l,a,q/2);if(!pl)note='⚠ Con estas medidas no alcanza el material para armar sin respetar la veta. Conviene elegir «Respetar veta».';else if(pl.some(o=>o.t==='rot'))note='Con estas medidas hay que girar y unir retazos para completar el último pedazo. Sin respetar la veta no importa cómo queden; con «Respetar veta» las vetas quedan mejor.'}}
+  else{
+    const area=Math.ceil(a*l),sob=q-a*l;
+    note='El cuarto tiene '+fmt(a*l)+' m², <mark class="hl">pero se compran '+q+' m²</mark>: sobran '+fmt(sob)+' m² de retazos. Sin respetar la veta serían '+area+' m² ('+(q-area)+' m² menos), pero habría que unir retazos y el acabado no sería tan uniforme.';
+    pv='<div style="max-width:380px;margin:8px auto 0">'+roomSVG(mode,a,l)+'<div class="ex-cap">Así quedan las tiras de 2 m en el cuarto</div></div>';
+  }
+  return '<div class="ex-title">Cantidad a escribir: <span class="ex-big">'+q+' m²</span></div><ol class="ex-steps">'+D.map((x,i)=>'<li><div class="ex-li"><span>'+x.short+'</span><button type="button" class="ex-btn" onclick="stepOpen('+i+')">Explicar</button></div></li>').join('')+'</ol>'+pv+(note?'<div class="ex-note">'+note+'</div>':'');
+}
+let SM=0;
+function stepOpen(i){SM=i;stepRender();$('sm').classList.remove('hidden')}
+function stepClose(){$('sm').classList.add('hidden')}
+function stepNav(d){const n=stepsData().length;SM=Math.max(0,Math.min(n-1,SM+d));stepRender()}
+function stepRender(){
+  const D=stepsData(),s=D[SM];
+  $('sm-title').textContent='Paso '+(SM+1)+' de '+D.length+': '+s.title;
+  $('sm-dots').innerHTML=D.map((x,i)=>'<i class="'+(i===SM?'on':(i<SM?'past':''))+'"></i>').join('');
+  $('sm-vis').innerHTML=s.vis;$('sm-text').innerHTML=s.txt;$('sm-res').textContent=s.res;
+  $('sm-prev').disabled=SM===0;$('sm-next').disabled=SM===D.length-1;
+}
+function syncEst(){
+  const est=S.mode!=='area';
+  $('e-yes').classList.toggle('active',est);$('e-no').classList.toggle('active',!est);
+  const i=$('e-info');
+  if(est){i.style.display='';i.innerHTML='Vetas elegidas: <b>'+(S.mode==='largo'?'al largo':'al ancho')+'</b> · <a href="#" onclick="openVeta();return false">Cambiar</a>'}else i.style.display='none';
+  $('s-expbtn').textContent=S.exp?'Ocultar resultado':'Ver resultado y cómo se calcula';
+  const ex=$('s-explain');ex.classList.toggle('hidden',!S.exp);if(S.exp)ex.innerHTML=explain();
+}
+const MAXD=20;
+function resetInstall(){
+  clearTimeout(S.tm);if(S.raf)cancelAnimationFrame(S.raf);
+  S.fin=false;S.play=false;S.raf=null;S.fp=[];S.t=0;S.drag=null;S.hover=null;
+  S.plan=[];S.P=[];S.k=0;S.opDone=false;S.nid=0;S.A=0;S.done=false;
+}
+function simReset(){
+  resetInstall();
+  const ra=parseFloat($('s-a').value),rl=parseFloat($('s-l').value);
+  S.a=Math.max(1,Math.min(MAXD,sn(ra||3)));
+  S.l=Math.max(1,Math.min(MAXD,sn(rl||7)));
+  S.step=1;S.billed=0;
+  S.msg=(ra>MAXD||rl>MAXD)?'El máximo es '+MAXD+' m':'';
+  refresh();
+}
+function peso(){$('s-peso').textContent=fmt((parseFloat($('s-q').value)||0)*.59)}
+function facturar(){
+  const q=parseFloat($('s-q').value);S.bad=true;
+  if(!(q>0))S.msg='Escribe la cantidad en m²';
+  else if(S.mode==='area'&&!buildPlan('area',S.l,S.a,Math.ceil(Math.round(S.a*S.l*1e6)/1e6)/2))S.msg='Con estas medidas no alcanza el material sin respetar la veta: elige «Respetar veta»';
+  else if(Math.abs(q-m2())>0.005)S.msg='✘ La cantidad no coincide con el cálculo.'+hintMal(q);
+  else{resetInstall();S.billed=q;S.step=2;S.A=0;S.done=false;S.msg='';S.bad=false;S.exp=false}
+  refresh();
+}
+function goStep(n){
+  if(n>=S.step)return;
+  resetInstall();
+  if(n===1){S.step=1;S.billed=0}else{S.step=2;S.A=0;S.done=false}
+  S.msg='';refresh();
+}
+function toStep3(){
+  if(!S.done)return;
+  resetInstall();S.done=true;
+  S.step=3;S.plan=buildPlan(S.mode,S.l,S.a,LL());S.P=[{id:0,x:OX,y:TY,w:LL(),h:2,g:'h'}];S.nid=1;S.k=0;S.opDone=false;S.fin=false;S.msg='';refresh();
+}
+const ltr=id=>String.fromCharCode(65+id%26);
+function refresh(){
+  const s=S.step,v=m2(),f=FORM[S.mode];if(!S.fin)S.play=false;$('s-say').className='say';syncEst();
+  $('s-role').textContent=['','🧑‍💼 Modo: Asesor de ventas','📦 Modo: Despachador','🏠 Modo: Cliente'][s];$('s-role').style.background=['','#e0f0fb','#fff3d6','#e6f4e6'][s];
+  $('s1').style.display=s===1?'flex':'none';
+  ['s-chip','s-say','s-tools','s-stage'].forEach(i=>$(i).style.display=s>1?'':'none');
+  ['st1','st2','st3'].forEach((id,i)=>$(id).className=i+1===s?'on':(i+1<s?'ok':''));
+  $('s-formula').innerHTML='<button type="button" class="fx-head" onclick="toggleFx()"><span class="lbl">Cómo hallar los m² (con tus medidas)</span><i class="chev'+(S.fx?' open':'')+'"></i></button>'+(S.fx?'<div class="fx-body">'+fSteps()+'<div style="font-size:12px;color:#8a5a00;margin-top:6px">En resumen: '+f[0]+'. '+f[1]+'</div></div>':'')+'<div class="arr">↓ Ese resultado lo escribes en <b>Cantidad</b></div>';
+  $('s-chip').innerHTML='Facturado <b>'+S.billed+' m²</b> · '+NAMES[S.mode];
+  const b=(c,t,fn,d)=>'<button class="btn-toggle'+c+'" onclick="'+fn+'"'+(d?' disabled':'')+'>'+t+'</button>';
+  if(s===2){
+    $('s-say').innerHTML='Como estás en modo despachador, estira el rollo hasta la medida facturada: <b>'+S.billed+' m² ÷ 2 = '+fmt(LL())+' M</b>. Al llegar al tope, toca <b>✂️ Toca para cortar</b> en el centro del rollo.';
+    $('s-tools').innerHTML=b(' blue','⬅ Enrollar','unroll(-.5)',S.done)+b(' blue','Desenrollar ➡','unroll(.5)',S.done)+b(' blue','✂️ Toca para cortar','cutRoll()',S.done)+b(' active','Siguiente ›','toStep3()',!S.done);
+  }else if(s===3){
+    const op=S.plan[S.k],L=ltr(op.id);
+    let t,btn='';
+    if(op.t==='cut'){t='Corta la pieza <b>'+L+'</b> a <b>'+fmt(op.at)+' M</b> '+(op.ax==='v'?'desde su borde izquierdo':'desde su borde de arriba');btn=b(' blue','✂️ Cortar','doOp()',S.opDone)}
+    else if(op.t==='rot'){t=S.mode==='area'?'Gira el retazo <b>'+L+'</b> para que encaje en el hueco (sin respetar la veta no importa)':'Gira la pieza <b>'+L+'</b> para que las vetas queden bien';btn=b(' blue','⟳ Girar','doOp()',S.opDone)}
+    else if(op.t==='fill'){t='Con el retazo <b>'+L+'</b> arma el pedazo que falta de <b>'+fmt(op.w)+' × '+fmt(op.h)+' M</b> (se une con los otros retazos)';btn=b(' blue','✂️ Cortar retazo','doOp()',S.opDone)}
+    else t='✋ Arrastra la pieza <b>'+L+'</b> al lugar marcado';
+    $('s-say').className='say'+(S.fin||S.opDone?' okk':'');
+    $('s-say').innerHTML=S.fin?'✔ <b>¡Instalaste todo el piso!</b> Mira cómo quedó el cuarto.':S.opDone?'✔ <b>¡Bien hecho!</b>':'<b>'+(S.k+1)+'/'+S.plan.length+'</b> · '+t;
+    const th=S.fin?b(' active',S.play?'⏸ Pausar':'▶ Ver cuarto instalado','togglePlay()')+b('','🔄 Empezar de nuevo','simReset()'):(S.opDone?'':btn);
+    $('s-tools').innerHTML=th;$('s-tools').style.display=th?'':'none';
+  }
+  draw();
+}
+function unroll(d){if(S.step!==2||S.done)return;let n=r2(S.A+d);const T=LL();if(d>0&&n>T&&S.A<T-1e-9)n=T;if(d<0&&n<0&&S.A>1e-9)n=0;if(n<-1e-9||n>T+1e-9)return;S.A=n;S.msg='';draw()}
+function cutRoll(){
+  if(S.step!==2||S.done)return;
+  if(S.A<=0){S.msg='Primero desenrolla el rollo';S.bad=true;draw();return}
+  const d=LL()-S.A;
+  if(Math.abs(d)<0.005){S.done=true;S.msg=''}else{S.msg='Faltan '+fmt(d)+' M';S.bad=true}
+  refresh();
+}
+function finishOp(){S.opDone=true;refresh();clearTimeout(S.tm);S.tm=setTimeout(()=>{if(S.step===3&&S.opDone&&!S.fin)nextOp()},700)}
+function doOp(){const op=S.plan[S.k];if(S.opDone||op.t==='put')return;apply(op);finishOp()}
+function nextOp(){if(!S.opDone)return;if(S.k<S.plan.length-1){S.k++;S.opDone=false}else S.fin=true;refresh()}
+function wood(x,y,w,h,g,lab,fx,sel,dim){const sc=S.sc,X=x*sc,Y=y*sc,Wd=w*sc,Ht=h*sc;
+ return '<g'+(fx?' filter="url(#sh)"':'')+(dim?' opacity=".6"':'')+'><rect x="'+X+'" y="'+Y+'" width="'+Wd+'" height="'+Ht+'" fill="url(#wd)" stroke="'+(sel?'#f07f0a':'#fff')+'" stroke-width="'+(sel?5:2)+'"/><rect x="'+X+'" y="'+Y+'" width="'+Wd+'" height="'+Ht+'" fill="url(#g'+g+')"/>'
+ +(lab?'<text x="'+(X+Wd/2)+'" y="'+(Y+Ht/2+5)+'" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" stroke="#4a2c12" stroke-width="3" paint-order="stroke">'+lab+'</text>':'')+'</g>'}
+function dim(x1,y1,x2,y2,txt,c){const f=v=>v*S.sc,hz=y1===y2,t=.15;
+ let s='<g stroke="'+c+'" stroke-width="2.5"><line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'"/>';
+ s+=hz?'<line x1="'+f(x1)+'" y1="'+f(y1-t)+'" x2="'+f(x1)+'" y2="'+f(y1+t)+'"/><line x1="'+f(x2)+'" y1="'+f(y2-t)+'" x2="'+f(x2)+'" y2="'+f(y2+t)+'"/>'
+  :'<line x1="'+f(x1-t)+'" y1="'+f(y1)+'" x2="'+f(x1+t)+'" y2="'+f(y1)+'"/><line x1="'+f(x2-t)+'" y1="'+f(y2)+'" x2="'+f(x2+t)+'" y2="'+f(y2)+'"/>';
+ const cx=f((x1+x2)/2),cy=f((y1+y2)/2),w=txt.length*9+14;
+ return s+'</g><rect x="'+(cx-w/2)+'" y="'+(cy-12)+'" width="'+w+'" height="24" rx="7" fill="#fff"/><text x="'+cx+'" y="'+(cy+5)+'" text-anchor="middle" font-size="14" font-weight="900" fill="'+c+'">'+txt+'</text>'}
+function ruler(x,y,len,hz,c,s){const f=v=>v*S.sc;let o='<g stroke="'+c+'" stroke-width="1.5" fill="'+c+'" font-size="11" font-weight="700">';
+ for(let i=0;i<=len*2;i++){const p=i/2,tl=i%2?.15:.3;
+  if(hz){o+='<line x1="'+f(x+p)+'" y1="'+f(y)+'" x2="'+f(x+p)+'" y2="'+f(y+s*tl)+'"/>';if(!(i%2))o+='<text stroke="none" x="'+f(x+p)+'" y="'+(f(y+s*.5)+(s>0?4:0))+'" text-anchor="middle">'+p+'</text>'}
+  else{o+='<line x1="'+f(x)+'" y1="'+f(y+p)+'" x2="'+f(x+s*tl)+'" y2="'+f(y+p)+'"/>';if(!(i%2))o+='<text stroke="none" x="'+f(x+s*.4)+'" y="'+(f(y+p)+4)+'" text-anchor="'+(s>0?'start':'end')+'">'+p+'</text>'}}
+ return o+'</g>'}
+const GR='#0a8f3f',RD='#d11';
+
+function handSVG(cx,cy,sz,closed){
+  const k=sz/24,sk='fill="#ffd9a8" stroke="#5a3a1a" stroke-width="1.3" stroke-linejoin="round"';
+  let g='<g transform="translate('+(cx-sz/2)+' '+(cy-sz/2)+') scale('+k+')" style="pointer-events:none"><ellipse cx="12" cy="21.5" rx="8" ry="1.6" fill="#000" opacity=".18"/>';
+  if(closed){
+    g+='<rect x="4.5" y="8" width="15" height="11" rx="4.5" '+sk+'/><path d="M9.3 8.6v4.4M12.2 8v4.8M15.1 8.6v4.4" stroke="#5a3a1a" stroke-width="1.2" stroke-linecap="round" fill="none"/><rect x="3.4" y="12.6" width="9.5" height="4" rx="2" '+sk+'/>';
+  }else{
+    g+='<rect x="6.2" y="3.6" width="2.9" height="12" rx="1.45" '+sk+'/><rect x="9.2" y="2" width="2.9" height="13" rx="1.45" '+sk+'/><rect x="12.2" y="2.6" width="2.9" height="12.5" rx="1.45" '+sk+'/><rect x="15.2" y="4.4" width="2.9" height="11" rx="1.45" '+sk+'/>'
+      +'<rect x="2.6" y="10.5" width="3.2" height="8" rx="1.6" transform="rotate(-28 4.2 14.5)" '+sk+'/><rect x="5.6" y="11" width="12.8" height="9" rx="4.2" '+sk+'/>';
+  }
+  return g+'</g>'}
+const rotC=p=>({x:p.x+p.w/2,y:p.y+p.h+.5});
+function draw(){
+  S.cutBtn=null;S.hand=false;
+  if(S.step===1){check();return}
+  if(S.fin){renderFinal();return}
+  const l=S.l,a=S.a,s2=S.step===2,sw=OX+Math.max(l,LL())+.6,sc=S.sc=Math.min(70,780/sw),f=v=>v*sc;
+  S.W=sw*sc;S.H=(s2?TY+2+1.9:RY+a+1.2)*sc;
+  let h='<defs><clipPath id="rc"><rect x="'+f(OX)+'" y="'+f(RY)+'" width="'+f(l)+'" height="'+f(a)+'"/></clipPath>'
+  +'<linearGradient id="wd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6a66f"/><stop offset="1" stop-color="#b98550"/></linearGradient>'
+  +'<linearGradient id="cy" x1="0" x2="1"><stop offset="0" stop-color="#6e4222"/><stop offset=".45" stop-color="#e2b685"/><stop offset="1" stop-color="#7a4b25"/></linearGradient>'
+  +'<pattern id="gh" width="20" height="'+sc/4+'" patternUnits="userSpaceOnUse"><line x1="0" y1="1" x2="20" y2="1" stroke="#6b3f1c" stroke-opacity=".4" stroke-width="1.3"/></pattern>'
+  +'<pattern id="gv" width="'+sc/4+'" height="20" patternUnits="userSpaceOnUse"><line x1="1" y1="0" x2="1" y2="20" stroke="#6b3f1c" stroke-opacity=".4" stroke-width="1.3"/></pattern>'
+  +'<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-opacity=".35"/></filter></defs>';
+  const tx=(x,y,t,c)=>'<text x="'+f(x)+'" y="'+f(y)+'" font-size="13" font-weight="800" fill="'+c+'">'+t+'</text>';
+  const scis=(x,y)=>'<text x="'+f(x)+'" y="'+f(y)+'" font-size="24" style="pointer-events:none">✂️</text>';
+  if(s2){
+    h+=tx(OX,.7,'ROLLO · 2 M de ancho','#d35400');
+    h+='<rect x="'+f(OX-.9)+'" y="'+f(TY)+'" width="'+f(.9)+'" height="'+f(2)+'" rx="'+f(.1)+'" fill="url(#cy)" stroke="#4a2c12"/>';
+    if(S.A>0)h+=wood(OX,TY,S.A,2,'h',S.done?'✔ Despachado':'',false,false)+ruler(OX,TY,S.A,true,'#fff',1)+dim(OX,TY+2.5,OX+S.A,TY+2.5,fmt(S.A)+' M',GR)+dim(OX+S.A+.5,TY,OX+S.A+.5,TY+2,'2 M',RD);
+    h+='<line x1="'+f(OX+LL())+'" y1="'+f(TY-.25)+'" x2="'+f(OX+LL())+'" y2="'+f(TY+2.25)+'" stroke="'+GR+'" stroke-width="3" stroke-dasharray="3 4"/>'+tx(OX+LL()-1.6,TY-.35,'TOPE '+fmt(LL())+' M',GR);
+    if(!S.done){
+      const atEnd=S.A>0&&Math.abs(S.A-LL())<0.005;
+      if(atEnd){
+        h+='<line x1="'+f(OX)+'" y1="'+f(TY-.15)+'" x2="'+f(OX)+'" y2="'+f(TY+2.15)+'" stroke="#d00" stroke-width="3" stroke-dasharray="7 5"/>'+scis(OX-.4,TY-.2);
+        const bw=Math.min(300,S.W-12),bh=64,cx=Math.max(bw/2+6,Math.min(f(OX+LL()/2),S.W-bw/2-6)),cy=f(TY+1);
+        S.cutBtn={x:cx-bw/2,y:cy-bh/2,w:bw,h:bh};
+        h+='<g class="pulse" style="pointer-events:none"><rect x="'+(cx-bw/2)+'" y="'+(cy-bh/2)+'" width="'+bw+'" height="'+bh+'" rx="32" fill="#d00" stroke="#fff" stroke-width="4"/><text x="'+cx+'" y="'+(cy+10)+'" text-anchor="middle" font-size="28" font-weight="900" fill="#fff">✂️ Toca para cortar</text></g>';
+      }
+      h+='<circle cx="'+f(OX+S.A)+'" cy="'+f(TY+1)+'" r="'+f(.27)+'" fill="#0076a3" stroke="#fff" stroke-width="3"/><text x="'+f(OX+S.A)+'" y="'+(f(TY+1)+5)+'" text-anchor="middle" font-size="15" fill="#fff" font-weight="900">↔</text>';
+    }
+  }else{
+    h+=tx(OX,.7,'PIEZAS','#d35400')+tx(OX,RY-.7,'CUARTO','#0076a3');
+    h+='<rect x="'+f(OX)+'" y="'+f(RY)+'" width="'+f(l)+'" height="'+f(a)+'" fill="#d9dde0"/>';
+    for(let i=1;i<l;i++)h+='<line x1="'+f(OX+i)+'" y1="'+f(RY)+'" x2="'+f(OX+i)+'" y2="'+f(RY+a)+'" stroke="#c3c9cc"/>';
+    for(let j=1;j<a;j++)h+='<line x1="'+f(OX)+'" y1="'+f(RY+j)+'" x2="'+f(OX+l)+'" y2="'+f(RY+j)+'" stroke="#c3c9cc"/>';
+    h+='<rect x="'+f(OX-.1)+'" y="'+f(RY-.1)+'" width="'+f(l+.2)+'" height="'+f(a+.2)+'" fill="none" stroke="#4a545c" stroke-width="'+f(.2)+'"/>';
+    h+=ruler(OX,RY-.12,l,true,'#555',-1)+ruler(OX-.12,RY,a,false,'#555',-1);
+    h+=dim(OX,RY+a+.5,OX+l,RY+a+.5,fmt(l)+' M',GR)+dim(OX-1,RY,OX-1,RY+a,fmt(a)+' M',RD);
+    const op=S.fin?null:S.plan[S.k],act=op?S.P.find(q=>q.id===op.id):null;
+    if(op&&op.t==='put'&&!S.opDone){const near=S.drag&&Math.hypot(act.x+act.w/2-(OX+op.x+act.w/2),act.y+act.h/2-(RY+op.y+act.h/2))<1.3;
+      h+='<rect x="'+f(OX+op.x)+'" y="'+f(RY+op.y)+'" width="'+f(act.w)+'" height="'+f(act.h)+'" fill="'+(near?'rgba(10,143,63,.45)':'rgba(10,143,63,.15)')+'" stroke="'+GR+'" stroke-width="3" stroke-dasharray="8 5"/>'}
+    S.P.filter(p=>p!==act).forEach(p=>{h+=wood(p.x,p.y,p.w,p.h,p.g,ltr(p.id)+' '+fmt(p.w)+'×'+fmt(p.h),false,false,!p.locked)});
+    if(act){h+=wood(act.x,act.y,act.w,act.h,act.g,ltr(act.id)+' '+fmt(act.w)+'×'+fmt(act.h),S.drag,true,false);
+      if(!act.locked){h+=ruler(act.x,act.y,act.w,true,'#fff',1)+ruler(act.x,act.y,act.h,false,'#fff',1)}
+      if(op.t==='cut'&&!S.opDone){
+        if(op.ax==='v')h+=dim(act.x,act.y+act.h+.45,act.x+op.at,act.y+act.h+.45,fmt(op.at)+' M',GR)+'<line x1="'+f(act.x+op.at)+'" y1="'+f(act.y-.15)+'" x2="'+f(act.x+op.at)+'" y2="'+f(act.y+act.h+.15)+'" stroke="#d00" stroke-width="3.5" stroke-dasharray="7 5"/>'+scis(act.x+op.at-.2,act.y-.2);
+        else h+=dim(act.x-.45,act.y,act.x-.45,act.y+op.at,fmt(op.at)+' M',RD)+'<line x1="'+f(act.x-.15)+'" y1="'+f(act.y+op.at)+'" x2="'+f(act.x+act.w+.15)+'" y2="'+f(act.y+op.at)+'" stroke="#d00" stroke-width="3.5" stroke-dasharray="7 5"/>'+scis(act.x+act.w,act.y+op.at+.2);
+      }
+      if(op.t==='rot'&&!S.opDone){const c=rotC(act);h+='<circle cx="'+f(c.x)+'" cy="'+f(c.y)+'" r="'+f(.35)+'" fill="#f07f0a" stroke="#fff" stroke-width="3"/><text x="'+f(c.x)+'" y="'+(f(c.y)+8)+'" text-anchor="middle" font-size="24" fill="#fff" font-weight="900" style="pointer-events:none">⟳</text>'}
+      const m=S.hover;let showHand=false;
+      if(m&&op.t==='put'&&!S.opDone&&(S.drag||(m.x>=act.x&&m.x<=act.x+act.w&&m.y>=act.y&&m.y<=act.y+act.h))){
+        const hs=Math.max(34,f(.9)),oy=m.t==='touch'?-hs*.8:0;
+        h+=handSVG(f(m.x),f(m.y)+oy,hs,!!S.drag);showHand=true}
+      S.hand=showHand;
+    }
+  }
+  const sv=$('svg2');sv.style.cursor=S.hand?'none':'default';sv.setAttribute('viewBox','0 0 '+S.W+' '+S.H);sv.innerHTML=h;check();
+}
+function check(){
+  const el=$('s-status');el.className='status';let t='';
+  if(S.step===1){t=S.msg;if(!t){el.style.display='none';return}el.classList.add('bad')}
+  else if(S.step===2){t=S.done?'✔ Despachado '+fmt(LL())+' M × 2 M = '+S.billed+' m². Pulsa Siguiente':'Desenrollado '+fmt(S.A)+' M de '+fmt(LL())+' M';if(S.done)el.classList.add('ok');else if(S.msg)t+=' · ✘ '+S.msg}
+  else if(S.fin){t='Sobran '+fmt(S.billed-S.l*S.a)+' m² de retazos';el.classList.add('ok')}
+  else if(S.msg){t=S.msg;el.classList.add('bad')}
+  else{el.style.display='none';return}
+  el.style.display='';el.textContent=t;
+}
+function pt(e){const r=$('svg2').getBoundingClientRect(),k=S.W/r.width;return{x:(e.clientX-r.left)*k/S.sc,y:(e.clientY-r.top)*k/S.sc,t:e.pointerType}}
+(function(){const s=$('svg2');
+ s.addEventListener('pointerdown',e=>{
+  if(S.step<2)return;const m=pt(e);S.hover=m;S.msg='';
+  if(S.step===2){
+   if(!S.done){
+    const cb=S.cutBtn;
+    if(cb&&m.x*S.sc>=cb.x&&m.x*S.sc<=cb.x+cb.w&&m.y*S.sc>=cb.y&&m.y*S.sc<=cb.y+cb.h){cutRoll();return}
+    if(Math.hypot(m.x-(OX+S.A),m.y-(TY+1))<.45){S.drag={k:'roll'};s.setPointerCapture(e.pointerId)}
+   }
+   draw();return;
+  }
+  if(!S.fin&&!S.opDone){
+   const op=S.plan[S.k],p=S.P.find(q=>q.id===op.id);
+   if(op.t==='cut'){const hit=op.ax==='v'?Math.abs(m.x-(p.x+op.at))<.35&&m.y>p.y-.3&&m.y<p.y+p.h+.3:Math.abs(m.y-(p.y+op.at))<.35&&m.x>p.x-.3&&m.x<p.x+p.w+.3;if(hit){doOp();return}}
+   else if(op.t==='rot'){const c=rotC(p);if(Math.hypot(m.x-c.x,m.y-c.y)<.45){doOp();return}}
+   else if(op.t==='put'&&m.x>=p.x&&m.x<=p.x+p.w&&m.y>=p.y&&m.y<=p.y+p.h){S.drag={k:'p',p,dx:m.x-p.x,dy:m.y-p.y};s.setPointerCapture(e.pointerId)}
+  }
+  draw();
+ });
+ s.addEventListener('pointermove',e=>{
+  if(S.step<2)return;const m=pt(e);S.hover=m;const d=S.drag;
+  if(d&&d.k==='roll'){const T=LL(),v=sn5(m.x-OX);S.A=Math.max(0,Math.min(Math.abs(v-T)<0.25?T:v,T))}
+  else if(d&&d.k==='p'){d.p.x=m.x-d.dx;d.p.y=m.y-d.dy}
+  draw();
+ });
+ s.addEventListener('pointerup',()=>{const d=S.drag;if(!d)return;S.drag=null;
+  if(d.k==='p'){const p=d.p,op=S.plan[S.k];
+   if(Math.hypot(p.x-(OX+op.x),p.y-(RY+op.y))<1.3){apply(op);finishOp();return}
+   p.x=Math.max(0,Math.min(p.x,S.W/S.sc-p.w));p.y=Math.max(0,Math.min(p.y,S.H/S.sc-p.h));S.msg='Acércala al lugar marcado';
+  }
+  draw()});
+ s.addEventListener('pointerleave',()=>{if(!S.drag&&S.step>1){S.hover=null;draw()}});
+})();
+
+function togglePlay(){S.play=!S.play;if(S.raf)cancelAnimationFrame(S.raf);S.fp=[];if(S.play)S.raf=requestAnimationFrame(loop);refresh()}
+function loop(ts){if(!S.play||!S.fin||S.step!==3)return;S.t=ts/1000;renderFinal();S.raf=requestAnimationFrame(loop)}
+function renderFinal(){
+  const l=S.l,a=S.a,sc=S.sc=Math.min(90,760/(l+1.4)),f=v=>v*sc,X=.7,Y=.7,t=S.t||0;
+  S.W=(l+1.4)*sc;S.H=(a+1.4)*sc;
+  let h='<defs><clipPath id="rf"><rect x="'+f(X)+'" y="'+f(Y)+'" width="'+f(l)+'" height="'+f(a)+'"/></clipPath>'
+  +'<linearGradient id="wd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6a66f"/><stop offset="1" stop-color="#b98550"/></linearGradient>'
+  +'<linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+  +'<pattern id="gh" width="20" height="'+sc/4+'" patternUnits="userSpaceOnUse"><line x1="0" y1="1" x2="20" y2="1" stroke="#6b3f1c" stroke-opacity=".4" stroke-width="1.3"/></pattern>'
+  +'<pattern id="gv" width="'+sc/4+'" height="20" patternUnits="userSpaceOnUse"><line x1="1" y1="0" x2="1" y2="20" stroke="#6b3f1c" stroke-opacity=".4" stroke-width="1.3"/></pattern>'
+  +'<filter id="sh2" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="2" dy="4" stdDeviation="4" flood-opacity=".4"/></filter></defs>';
+  h+='<rect x="'+f(X-.1)+'" y="'+f(Y-.1)+'" width="'+f(l+.2)+'" height="'+f(a+.2)+'" fill="#4a545c"/>';
+  S.P.filter(p=>p.locked).forEach(p=>{h+=wood(p.x-OX+X,p.y-RY+Y,p.w,p.h,p.g,'',false,false,false)});
+  if(S.play){
+    const x0=.75,x1=Math.max(l-.75,x0+.1),y0=.75,y1=Math.max(a-.75,y0+.1),w=x1-x0,hh=y1-y0;
+    const r=Math.max(.05,Math.min(.7,w/2,hh/2)),sw1=w-2*r,sh1=hh-2*r,arc=Math.PI*r/2,P=2*(sw1+sh1)+4*arc;
+    let seg=(t*.9)%P,px,py,ang,i=0;const Ls=[sw1,arc,sh1,arc,sw1,arc,sh1,arc];
+    while(i<7&&seg>=Ls[i]){seg-=Ls[i];i++}
+    const ap=(cx,cy,t0)=>{const dg=t0+(seg/arc)*90,th=dg*Math.PI/180;px=cx+r*Math.cos(th);py=cy+r*Math.sin(th);ang=dg+90};
+    switch(i){
+      case 0:px=x0+r+seg;py=y0;ang=0;break;
+      case 1:ap(x1-r,y0+r,-90);break;
+      case 2:px=x1;py=y0+r+seg;ang=90;break;
+      case 3:ap(x1-r,y1-r,0);break;
+      case 4:px=x1-r-seg;py=y1;ang=180;break;
+      case 5:ap(x0+r,y1-r,90);break;
+      case 6:px=x0;py=y1-r-seg;ang=270;break;
+      default:ap(x0+r,y0+r,180)}
+    S.fp=S.fp||[];const lf=S.fp[S.fp.length-1];
+    if(!lf||Math.hypot(px-lf.x,py-lf.y)>.5){S.fp.push({x:px,y:py,a:ang});if(S.fp.length>10)S.fp.shift()}
+    S.fp.forEach((q,i)=>{const rr=q.a*Math.PI/180,sd=i%2?1:-1;
+      h+='<ellipse cx="'+f(X+q.x-Math.sin(rr)*.12*sd)+'" cy="'+f(Y+q.y+Math.cos(rr)*.12*sd)+'" rx="'+f(.1)+'" ry="'+f(.05)+'" transform="rotate('+q.a+' '+f(X+q.x-Math.sin(rr)*.12*sd)+' '+f(Y+q.y+Math.cos(rr)*.12*sd)+')" fill="#3b2a1e" opacity="'+((i+1)/(S.fp.length*3)).toFixed(2)+'"/>'});
+    const sx=((t*.35)%1.5-.25)*l;
+    h+='<g clip-path="url(#rf)"><rect x="'+f(X+sx)+'" y="'+f(Y)+'" width="'+f(l*.3)+'" height="'+f(a)+'" fill="url(#shine)"/></g>';
+    /* Persona vista desde arriba: camina hacia +x (el giro lo da rotate(ang)) */
+    const k=Math.sin(t*6),g=v=>f(v*1.25),sh='#2b7bd1',sk='#f1c9a5';
+    h+='<g transform="translate('+f(X+px)+' '+f(Y+py)+') rotate('+ang.toFixed(1)+')">'
+     +'<ellipse cx="'+g(.03)+'" cy="'+g(.05)+'" rx="'+g(.27)+'" ry="'+g(.28)+'" fill="#000" opacity=".13"/>'
+     +'<g stroke="#2f3e55" stroke-width="'+g(.13)+'" stroke-linecap="round"><line x1="0" y1="'+g(-.1)+'" x2="'+g(.2*k)+'" y2="'+g(-.11)+'"/><line x1="0" y1="'+g(.1)+'" x2="'+g(-.2*k)+'" y2="'+g(.11)+'"/></g>'
+     +'<ellipse cx="'+g(.25*k)+'" cy="'+g(-.11)+'" rx="'+g(.13)+'" ry="'+g(.065)+'" fill="#1d252e"/><ellipse cx="'+g(-.25*k)+'" cy="'+g(.11)+'" rx="'+g(.13)+'" ry="'+g(.065)+'" fill="#1d252e"/>'
+     +'<g stroke="'+sh+'" stroke-width="'+g(.1)+'" stroke-linecap="round"><line x1="0" y1="'+g(-.21)+'" x2="'+g(-.2*k)+'" y2="'+g(-.3)+'"/><line x1="0" y1="'+g(.21)+'" x2="'+g(.2*k)+'" y2="'+g(.3)+'"/></g>'
+     +'<circle cx="'+g(-.22*k)+'" cy="'+g(-.33)+'" r="'+g(.05)+'" fill="'+sk+'"/><circle cx="'+g(.22*k)+'" cy="'+g(.33)+'" r="'+g(.05)+'" fill="'+sk+'"/>'
+     +'<g transform="rotate('+(k*4).toFixed(1)+')">'
+     +'<ellipse cx="0" cy="0" rx="'+g(.12)+'" ry="'+g(.25)+'" fill="'+sh+'" stroke="#1a5a99" stroke-width="1.5"/>'
+     +'<ellipse cx="'+g(.02)+'" cy="0" rx="'+g(.06)+'" ry="'+g(.15)+'" fill="#5aa2e8" opacity=".55"/>'
+     +'<ellipse cx="'+g(.02)+'" cy="0" rx="'+g(.1)+'" ry="'+g(.105)+'" fill="'+sk+'"/>'
+     +'<ellipse cx="0" cy="'+g(-.105)+'" rx="'+g(.025)+'" ry="'+g(.035)+'" fill="#e0ae88"/><ellipse cx="0" cy="'+g(.105)+'" rx="'+g(.025)+'" ry="'+g(.035)+'" fill="#e0ae88"/>'
+     +'<ellipse cx="'+g(.125)+'" cy="0" rx="'+g(.02)+'" ry="'+g(.016)+'" fill="#e0ae88"/>'
+     +'<ellipse cx="'+g(-.02)+'" cy="0" rx="'+g(.095)+'" ry="'+g(.1)+'" fill="#2a1b12"/>'
+     +'</g></g>';
+  }
+  const sv=$('svg2');sv.setAttribute('viewBox','0 0 '+S.W+' '+S.H);sv.innerHTML=h;check();
+}
+simReset();calcular();
+/* ---------- Nuevo cálculo: deja todo como recién abierto ---------- */
+function nuevoCalculo(){
+  ['dm','rm','vm','sm'].forEach(id=>$(id).classList.add('hidden'));
+  $('ancho').value='';$('largo').value='';
+  priorizarEstetica=null;direccionVeta="En dirección al largo";redondeo="up";rolloM2=null;rlVal=null;rlUnit='lin';$('rl-in').value='';vistaNV='largo';RW=2;$('rw-in').value='';$('w-rw').classList.remove('err');$('rw-panel').classList.add('hidden');
+  $('btn-estetica-yes').classList.remove('active');$('btn-estetica-no').classList.remove('active');
+  $('veta-section').classList.add('hidden');
+  $('btn-veta-largo').classList.add('active');$('btn-veta-ancho').classList.remove('active');
+  $('rnd-up').classList.add('active');$('rnd-down').classList.remove('active');$('rnd-real').classList.remove('active');
+  /* desplegable «Aprender cómo se calcula» cerrado y simulador de cero */
+  $('learn-body').classList.add('hidden');$('learn-btn').classList.remove('open');$('learn-btn').setAttribute('aria-expanded','false');
+  learnOpened=false;
+  S.mode='area';S.exp=false;S.fx=false;S.bad=false;
+  $('s-a').value=3;$('s-l').value=7;$('s-q').value='';peso();simReset();
+  calcular();
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+  $('ancho').focus({preventScroll:true});
+}
+</script>
+</body>
+</html>
